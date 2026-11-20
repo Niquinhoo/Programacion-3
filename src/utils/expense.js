@@ -1,4 +1,4 @@
-import { categories } from '../data/expenses.js';
+import { categories } from '../data/categories.js';
 
 const currency = new Intl.NumberFormat('es-AR', {
   style: 'currency',
@@ -19,7 +19,7 @@ export function formatAmount(amount) {
 }
 
 export function formatDate(date) {
-  return dateFormatter.format(new Date(`${date}T12:00:00`)).replace(/ de /g, ' ');
+  return dateFormatter.format(new Date(date)).replace(/ de /g, ' ');
 }
 
 export function filterExpenses(items, { query = '', period = 'Todos', category = '' }, today = new Date()) {
@@ -30,9 +30,10 @@ export function filterExpenses(items, { query = '', period = 'Todos', category =
 
   return items.filter((expense) => {
     if (category && expense.category !== category) return false;
-    if (search && !normalize(`${expense.name} ${expense.category}`).includes(search)) return false;
+    if (search && !normalize(`${expense.title} ${expense.category}`).includes(search)) return false;
     if (period === 'Todos') return true;
-    const date = new Date(`${expense.date}T00:00:00`);
+    const created = new Date(expense.createdAt);
+    const date = new Date(created.getFullYear(), created.getMonth(), created.getDate());
     if (period === 'Hoy') return date.getTime() === day.getTime();
     if (period === 'Semana') return date >= monday && date <= day;
     if (period === 'Mes') {
@@ -58,5 +59,5 @@ export function validateExpense({ name, amount, category }) {
   }
   if (!categories.includes(category)) return { error: 'Seleccioná una categoría válida.' };
 
-  return { expense: { name: trimmedName, amount: cents / 100, category } };
+  return { expense: { title: trimmedName, amount: cents / 100, category } };
 }

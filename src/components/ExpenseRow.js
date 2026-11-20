@@ -16,7 +16,7 @@ export default function ExpenseRow({ expense, onPress }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Ver detalle de ${expense.name}, ${amount}`}
+      accessibilityLabel={`Ver detalle de ${expense.title}, ${amount}`}
       onPress={onPress}
       style={({ pressed }) => [localStyles.row, pressed && localStyles.pressed]}
     >
@@ -24,12 +24,12 @@ export default function ExpenseRow({ expense, onPress }) {
         <Ionicons name={category.icon} size={26} color={category.color} />
       </View>
       <View style={localStyles.details}>
-        <Text numberOfLines={1} style={localStyles.name}>{expense.name}</Text>
+        <Text numberOfLines={1} style={localStyles.name}>{expense.title}</Text>
         <Text numberOfLines={1} style={localStyles.category}>{expense.category}</Text>
       </View>
       <View style={localStyles.numbers}>
         <Text style={localStyles.amount}>{amount}</Text>
-        <Text style={localStyles.date}>{formatDate(expense.date)}</Text>
+        <Text style={localStyles.date}>{formatDate(expense.createdAt)}</Text>
       </View>
       <Ionicons name="chevron-forward" size={18} color={colors.muted} />
     </Pressable>

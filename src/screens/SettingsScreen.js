@@ -1,29 +1,30 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Screen from '../components/Screen';
-import { categories } from '../data/expenses';
+import { useExpenses } from '../context/ExpensesContext';
+import { categories } from '../data/categories';
 import { colors, fonts, styles } from '../styles';
 
-/** @type {{ title: string, rows: { icon: keyof typeof Ionicons.glyphMap, label: string, value?: string, message: string }[] }[]} */
+/** @type {{ title: string, rows: { icon: keyof typeof Ionicons.glyphMap, label: string, value?: string, message?: string, setting?: 'notifications' | 'darkMode' }[] }[]} */
 const groups = [
   { title: 'CUENTA', rows: [
     { icon: 'person-outline', label: 'Editar perfil', message: 'El perfil es de ejemplo. La edición de cuentas no está habilitada en esta demostración.' },
-    { icon: 'notifications-outline', label: 'Notificaciones', message: 'Esta demostración no envía notificaciones.' },
+    { icon: 'notifications-outline', label: 'Notificaciones', setting: 'notifications' },
   ] },
   { title: 'APP', rows: [
-    { icon: 'color-palette-outline', label: 'Apariencia', value: 'Claro', message: 'La app utiliza un tema claro y azul para todas las acciones.' },
-    { icon: 'shield-checkmark-outline', label: 'Seguridad', message: 'Esta demo no solicita credenciales ni guarda información personal.' },
+    { icon: 'color-palette-outline', label: 'Modo oscuro', setting: 'darkMode' },
+    { icon: 'shield-checkmark-outline', label: 'Seguridad', message: 'La app no solicita credenciales. Los gastos y los ajustes se guardan en este dispositivo.' },
     { icon: 'pie-chart-outline', label: 'Categorías', message: `Categorías disponibles: ${categories.join(', ')}.` },
     { icon: 'wallet-outline', label: 'Moneda y formato', value: 'ARS', message: 'Los montos se muestran en pesos argentinos (ARS), con punto para miles y coma para decimales.' },
   ] },
   { title: 'SOPORTE', rows: [
-    { icon: 'help-circle-outline', label: 'Ayuda y soporte', message: 'Cargá un gasto desde Inicio. El formulario valida los datos y muestra una confirmación sin guardarlos.' },
+    { icon: 'help-circle-outline', label: 'Ayuda y soporte', message: 'Cargá un gasto desde Inicio. Para eliminarlo, abrí su detalle y tocá Eliminar gasto.' },
     { icon: 'chatbox-ellipses-outline', label: 'Enviar sugerencia', message: 'El envío de sugerencias no está habilitado en esta demostración.' },
-    { icon: 'information-circle-outline', label: 'Sobre la app', value: 'v1.0.0', message: 'ExpenseTracker · Versión 1.0.0. Prototipo del Sprint 1 con gastos de ejemplo y sin persistencia.' },
+    { icon: 'information-circle-outline', label: 'Sobre la app', value: 'v3.0.0', message: 'ExpenseTracker · Versión 3.0.0. Sprint 3 con gastos y ajustes persistentes.' },
   ] },
 ];
 
@@ -31,6 +32,7 @@ export default function SettingsScreen() {
   const isFocused = useIsFocused();
   const insets = useSafeAreaInsets();
   const [message, setMessage] = useState('');
+  const { settings, updateSetting } = useExpenses();
 
   return (
     <Screen fullBleed>
@@ -56,9 +58,10 @@ export default function SettingsScreen() {
               {group.rows.map((row, index) => (
                 <Pressable
                   key={row.label}
-                  accessibilityRole="button"
+                  accessibilityRole={row.setting ? 'switch' : 'button'}
                   accessibilityLabel={[row.label, row.value].filter(Boolean).join(', ')}
-                  onPress={() => setMessage(row.message)}
+                  accessibilityState={row.setting ? { checked: settings[row.setting] } : undefined}
+                  onPress={() => (row.setting ? updateSetting(row.setting, !settings[row.setting]) : setMessage(row.message))}
                   style={({ pressed }) => [
                     localStyles.row,
                     (index > 0 || group.title === 'CUENTA') && localStyles.divider,
@@ -68,7 +71,16 @@ export default function SettingsScreen() {
                   <Ionicons name={row.icon} size={20} color={colors.muted} />
                   <Text style={localStyles.rowLabel}>{row.label}</Text>
                   {row.value && <Text style={localStyles.value}>{row.value}</Text>}
-                  <Ionicons name="chevron-forward" size={15} color={colors.muted} />
+                  {row.setting ? (
+                    <Switch
+                      value={settings[row.setting]}
+                      onValueChange={(value) => updateSetting(row.setting, value)}
+                      trackColor={{ true: colors.primary }}
+                      accessible={false}
+                    />
+                  ) : (
+                    <Ionicons name="chevron-forward" size={15} color={colors.muted} />
+                  )}
                 </Pressable>
               ))}
             </View>

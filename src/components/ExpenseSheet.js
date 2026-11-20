@@ -107,7 +107,7 @@ export default function ExpenseSheet({ title, navigation, children }) {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            {children}
+            {typeof children === 'function' ? children(close) : children}
           </ScrollView>
         </Animated.View>
       </KeyboardAvoidingView>

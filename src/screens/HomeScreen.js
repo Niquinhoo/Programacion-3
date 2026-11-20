@@ -1,16 +1,17 @@
 import { useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useIsFocused } from '@react-navigation/native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Screen from '../components/Screen';
 import ExpenseRow from '../components/ExpenseRow';
 import { HERO_STABLE_MS } from '../components/ExpenseHero';
-import { expenses } from '../data/expenses';
-import { colors, fonts } from '../styles';
+import { useExpenses } from '../context/ExpensesContext';
+import { colors, fonts, styles } from '../styles';
 
 export default function HomeScreen({ navigation, route }) {
   const isFocused = useIsFocused();
+  const { expenses, isLoaded } = useExpenses();
   const [scrollHeight, setScrollHeight] = useState(0);
   const dragStartedCollapsed = useRef(false);
   const scrollY = useRef(0);
@@ -81,6 +82,8 @@ export default function HomeScreen({ navigation, route }) {
               onPress={() => navigation.navigate('DetalleGasto', { expenseId: expense.id })}
             />
           ))}
+          {!isLoaded && <ActivityIndicator color={colors.primary} accessibilityLabel="Cargando gastos" />}
+          {isLoaded && expenses.length === 0 && <Text style={styles.muted}>Todavía no registraste gastos.</Text>}
         </View>
       </View>
     </Screen>

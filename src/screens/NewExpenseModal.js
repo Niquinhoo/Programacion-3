@@ -1,32 +1,34 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import ExpenseSheet from '../components/ExpenseSheet';
 import ActionButton from '../components/ActionButton';
-import { categories } from '../data/expenses';
-import { formatAmount, validateExpense } from '../utils/expense';
+import { useExpenses } from '../context/ExpensesContext';
+import { categories } from '../data/categories';
+import { validateExpense } from '../utils/expense';
 import { colors, fonts, styles } from '../styles';
 
 export default function NewExpenseModal({ navigation }) {
+  const { addExpense } = useExpenses();
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState(categories[0]);
-  const [feedback, setFeedback] = useState({ message: '', hasError: false });
-  const { message, hasError } = feedback;
+  const [message, setMessage] = useState('');
+  const submitted = useRef(false);
 
-  function handleSave() {
+  function handleSave(close) {
+    if (submitted.current) return;
     const { error, expense } = validateExpense({ name, amount, category });
     if (error) {
-      setFeedback({ message: error, hasError: true });
+      setMessage(error);
       return;
     }
-    setFeedback({
-      message: `Formulario enviado: ${expense.name} · ${formatAmount(expense.amount)} · ${expense.category}. Esta demo no guarda el gasto.`,
-      hasError: false,
-    });
+    submitted.current = true;
+    addExpense(expense);
+    close();
   }
 
   return (
-    <ExpenseSheet title="Nuevo gasto" navigation={navigation}>
+    <ExpenseSheet title="Nuevo gasto" navigation={navigation}>{(close) => <>
       <Text style={localStyles.title}>Cargá un gasto</Text>
       <View style={localStyles.fields}>
         <View style={styles.field}>
@@ -79,19 +81,19 @@ export default function NewExpenseModal({ navigation }) {
           </View>
         </View>
       </View>
-      <ActionButton title="Guardar" onPress={handleSave} />
+      <ActionButton title="Guardar" onPress={() => handleSave(close)} />
       {Boolean(message) && (
-        <View style={[localStyles.message, hasError ? localStyles.error : localStyles.success]}>
+        <View style={localStyles.error}>
           <Text
             accessibilityRole="alert"
             accessibilityLiveRegion="polite"
-            style={[styles.text, { color: hasError ? colors.notification : colors.success }]}
+            style={[styles.text, { color: colors.notification }]}
           >
             {message}
           </Text>
         </View>
       )}
-    </ExpenseSheet>
+    </>}</ExpenseSheet>
   );
 }
 
@@ -112,7 +114,5 @@ const localStyles = StyleSheet.create({
   categoryText: { color: colors.muted, fontFamily: fonts.semiBold, fontSize: 12 },
   selected: { backgroundColor: colors.primary, borderColor: colors.primary },
   selectedText: { color: colors.card },
-  message: { borderRadius: 16, borderWidth: 1, padding: 14 },
-  error: { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
-  success: { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
+  error: { borderRadius: 16, borderWidth: 1, padding: 14, backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
 });

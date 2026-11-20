@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import ExpenseCard from '../components/ExpenseCard.jsx';
 import Icon from '../components/Icon.jsx';
+import { useExpenses } from '../context/ExpensesContext.jsx';
 import { categories } from '../data/categories.js';
 import { filterExpenses } from '../utils/expense.js';
 
-export default function ExpensesScreen({ active, expenses, error }) {
+export default function ExpensesScreen({ active }) {
+  const { expenses, isLoaded } = useExpenses();
   const [query, setQuery] = useState('');
   const [period, setPeriod] = useState('Todos');
   const [category, setCategory] = useState('');
@@ -16,6 +18,6 @@ export default function ExpensesScreen({ active, expenses, error }) {
       <button className={`chip category-chip${category ? ' selected' : ''}`} aria-label="Filtrar por categoría" aria-expanded={showCategories} aria-pressed={Boolean(category)} onClick={() => setShowCategories(!showCategories)}><Icon name="options-outline" size={17} /><span className="category-chip-label">Categorías</span></button>
     </div>
     {showCategories && <div className="category-options" role="group" aria-label="Categorías">{['', ...categories].map((item) => <button key={item} className={`chip${category === item ? ' selected' : ''}`} aria-pressed={category === item} onClick={() => setCategory(item)}>{item || 'Todas'}</button>)}</div>}
-    {error ? <p className="notice" role="alert">{error}</p> : visible.length ? <ul className="expense-list">{visible.map((expense) => <ExpenseCard key={expense.id} expense={expense} />)}</ul> : <section className="empty-state"><h2>Sin movimientos</h2><p>Probá otra búsqueda o cambiá los filtros.</p></section>}
+    {!isLoaded ? <p className="muted" role="status">Cargando gastos…</p> : visible.length ? <ul className="expense-list">{visible.map((expense) => <ExpenseCard key={expense.id} expense={expense} />)}</ul> : <section className="empty-state"><h2>Sin movimientos</h2><p>{expenses.length ? 'Probá otra búsqueda o cambiá los filtros.' : 'Todavía no registraste gastos.'}</p></section>}
   </div></div>;
 }

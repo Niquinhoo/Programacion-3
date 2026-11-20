@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { expenses } from '../data/expenses';
+import { useExpenses } from '../context/ExpensesContext';
 import { filterExpenses, formatAmount } from '../utils/expense';
 import useReduceMotion from '../hooks/useReduceMotion';
 import { colors, fonts } from '../styles';
@@ -11,6 +11,7 @@ export const HERO_STABLE_MS = 3500;
 
 export default function ExpenseHero({ expanded, collapsed = false, navigation, onTransitionChange }) {
   const insets = useSafeAreaInsets();
+  const { expenses } = useExpenses();
   const requestedDetails = expanded && !collapsed;
   const [transition, setTransition] = useState({ details: requestedDetails, phase: 'idle' });
   const showDetails = transition.details;

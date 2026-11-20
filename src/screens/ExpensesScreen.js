@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useIsFocused } from '@react-navigation/native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Screen from '../components/Screen';
 import ExpenseRow from '../components/ExpenseRow';
-import { categories, expenses } from '../data/expenses';
+import { useExpenses } from '../context/ExpensesContext';
+import { categories } from '../data/categories';
 import { filterExpenses } from '../utils/expense';
 import { colors, fonts, styles } from '../styles';
 
 export default function ExpensesScreen({ navigation }) {
   const isFocused = useIsFocused();
+  const { expenses, isLoaded } = useExpenses();
   const [query, setQuery] = useState('');
   const [period, setPeriod] = useState('Todos');
   const [category, setCategory] = useState('');
@@ -88,10 +90,11 @@ export default function ExpensesScreen({ navigation }) {
               onPress={() => navigation.navigate('DetalleGasto', { expenseId: expense.id })}
             />
           ))}
-          {visibleExpenses.length === 0 && (
+          {!isLoaded && <ActivityIndicator color={colors.primary} accessibilityLabel="Cargando gastos" />}
+          {isLoaded && visibleExpenses.length === 0 && (
             <View style={styles.card}>
               <Text style={styles.subtitle}>Sin movimientos</Text>
-              <Text style={styles.muted}>Probá otra búsqueda o cambiá los filtros.</Text>
+              <Text style={styles.muted}>{expenses.length ? 'Probá otra búsqueda o cambiá los filtros.' : 'Todavía no registraste gastos.'}</Text>
             </View>
           )}
         </View>

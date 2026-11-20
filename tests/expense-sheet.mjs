@@ -16,7 +16,6 @@ export async function verifyExpenseSheets(tab) {
   assert.ok(Date.now() - stableSince >= 100, 'Esperar a que termine la transición de pestañas antes de tocar el formulario.');
   const search = tab.playwright.getByPlaceholder('Buscar gastos, comercios o categorías...');
   await search.fill('Supermercado');
-  await tab.playwright.getByRole('button', { name: 'Ver detalle de Combustible, $ 18.000', exact: true }).waitFor({ state: 'hidden' });
 
   async function open(button, title) {
     await tab.playwright.getByRole('button', { name: button, exact: true }).click();
@@ -43,24 +42,22 @@ export async function verifyExpenseSheets(tab) {
   assert.doesNotMatch(await sheet.innerText(), /NUEVO MOVIMIENTO|demostración|Demo:/, 'La vista inicial debe conservar los textos limpios.');
   await tab.playwright.getByRole('button', { name: 'Guardar', exact: true }).click();
   assert.match(await tab.playwright.getByRole('alert').innerText(), /nombre/i);
-  await tab.playwright.getByPlaceholder('Ej.: Supermercado').fill('Prueba');
+  await tab.playwright.getByPlaceholder('Ej.: Supermercado').fill('Supermercado');
   await tab.playwright.getByPlaceholder('Ej.: 25000,50').fill('25.000');
   await tab.playwright.getByRole('button', { name: 'Guardar', exact: true }).click();
-  assert.doesNotMatch(await tab.playwright.getByRole('alert').innerText(), /Formulario enviado/);
+  assert.match(await tab.playwright.getByRole('alert').innerText(), /monto válido/i);
+  await tab.playwright.getByPlaceholder('Ej.: 25000,50').fill('0');
+  await tab.playwright.getByRole('button', { name: 'Guardar', exact: true }).click();
+  assert.match(await tab.playwright.getByRole('alert').innerText(), /mayor que cero/);
   await tab.playwright.getByPlaceholder('Ej.: 25000,50').fill('25000,50');
   await tab.playwright.getByRole('radio', { name: 'Otros', exact: true }).click();
   await tab.playwright.getByRole('button', { name: 'Guardar', exact: true }).click();
-  assert.match(await tab.playwright.getByRole('alert').innerText(), /25\.000,50.*Otros.*no guarda/);
-  await tab.playwright.getByPlaceholder('Ej.: 25000,50').fill('0');
-  await tab.playwright.getByRole('button', { name: 'Guardar', exact: true }).click();
-  assert.match(await tab.playwright.getByRole('alert').innerText(), /mayor que cero/, 'Un envío inválido debe reemplazar la confirmación anterior.');
-  await tab.playwright.getByRole('button', { name: 'Volver', exact: true }).click();
   await sheet.waitFor({ state: 'detached' });
   assert.equal(await search.evaluate(el => el.value), 'Supermercado');
 
-  const detailHeight = await open('Ver detalle de Supermercado, $ 25.000', 'Detalle del gasto');
+  const detailHeight = await open('Ver detalle de Supermercado, $ 25.000,50', 'Detalle del gasto');
   assert.ok(detailHeight < formHeight, 'El detalle debe ser más compacto que el formulario.');
-  assert.match(await sheet.innerText(), /Supermercado.*25\.000.*Alimentos.*10 oct 2026/s);
+  assert.match(await sheet.innerText(), /Supermercado.*25\.000,50.*Otros/s);
   await tab.playwright.getByTestId('sheet-backdrop').click();
   await sheet.waitFor({ state: 'detached' });
   assert.equal(await search.evaluate(el => el.value), 'Supermercado');

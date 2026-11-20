@@ -9,6 +9,7 @@ import { PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sa
 import { JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono/500Medium';
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ExpensesProvider } from './src/context/ExpensesContext';
 import StackNavigator from './src/navigation/StackNavigator';
 import { colors } from './src/styles';
 
@@ -32,10 +33,12 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <NavigationContainer theme={theme}>
-        <StatusBar style="dark" />
-        <StackNavigator />
-      </NavigationContainer>
+      <ExpensesProvider>
+        <NavigationContainer theme={theme}>
+          <StatusBar style="dark" />
+          <StackNavigator />
+        </NavigationContainer>
+      </ExpensesProvider>
     </SafeAreaProvider>
   );
 }

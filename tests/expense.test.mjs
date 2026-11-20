@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { categories, expenses } from '../src/data/expenses.js';
+import { categories } from '../src/data/categories.js';
 import { filterExpenses, formatAmount, formatDate, validateExpense } from '../src/utils/expense.js';
 
 const input = { name: '  Supermercado  ', amount: '25000,50', category: categories[0] };
 assert.deepEqual(validateExpense(input), {
-  expense: { name: 'Supermercado', amount: 25000.5, category: 'Alimentos' },
+  expense: { title: 'Supermercado', amount: 25000.5, category: 'Alimentos' },
 });
 assert.equal(validateExpense({ ...input, amount: ' 25000.50 ' }).expense.amount, 25000.5);
 assert.equal(validateExpense({ ...input, amount: '0,01' }).expense.amount, 0.01);
@@ -17,22 +17,19 @@ for (const amount of ['', '0', '-1', '25.000', '1,234', '1.2.3', 'NaN', 'Infinit
 assert.ok(validateExpense({ ...input, name: '   ' }).error);
 assert.ok(validateExpense({ ...input, category: 'Desconocida' }).error);
 
-assert.equal(expenses.reduce((sum, expense) => sum + expense.amount, 0), 75000);
-assert.equal(new Set(expenses.map((expense) => expense.id)).size, expenses.length);
-assert.ok(expenses.every((expense) => categories.includes(expense.category)));
 
 assert.match(formatAmount(25000), /25\.000/);
 assert.match(formatAmount(25000.5), /25\.000,50/);
-assert.match(formatDate('2026-10-10'), /^10 oct\.? 2026$/);
-assert.match(formatDate('2026-01-01'), /^1 ene\.? 2026$/);
-assert.match(formatDate('2026-12-31'), /^31 dic\.? 2026$/);
+assert.match(formatDate('2026-10-10T12:00:00'), /^10 oct\.? 2026$/);
+assert.match(formatDate('2026-01-01T12:00:00'), /^1 ene\.? 2026$/);
+assert.match(formatDate('2026-12-31T12:00:00'), /^31 dic\.? 2026$/);
 
 const movements = [
-  { id: 'a', name: 'Café', category: 'Otros', date: '2026-10-11' },
-  { id: 'b', name: 'Supermercado', category: 'Alimentos', date: '2026-10-08' },
-  { id: 'c', name: 'Internet', category: 'Servicios', date: '2026-10-04' },
-  { id: 'd', name: 'Café', category: 'Otros', date: '2026-09-30' },
-  { id: 'e', name: 'Combustible', category: 'Transporte', date: '2026-10-12' },
+  { id: 'a', title: 'Café', category: 'Otros', createdAt: '2026-10-11T12:00:00' },
+  { id: 'b', title: 'Supermercado', category: 'Alimentos', createdAt: '2026-10-08T12:00:00' },
+  { id: 'c', title: 'Internet', category: 'Servicios', createdAt: '2026-10-04T12:00:00' },
+  { id: 'd', title: 'Café', category: 'Otros', createdAt: '2026-09-30T12:00:00' },
+  { id: 'e', title: 'Combustible', category: 'Transporte', createdAt: '2026-10-12T12:00:00' },
 ];
 const today = new Date(2026, 9, 11, 23, 30);
 assert.deepEqual(filterExpenses(movements, { query: ' CAFE ' }, today).map(item => item.id), ['a', 'd']);
@@ -48,10 +45,10 @@ assert.deepEqual(filterExpenses(movements, { query: ' cafe ', period: 'Mes', cat
 assert.deepEqual(filterExpenses(movements, { period: 'Desconocido' }, today), movements);
 assert.deepEqual(filterExpenses([], { query: 'cafe', period: 'Semana' }, today), []);
 const yearBoundary = [
-  { name: 'Diciembre', category: 'Otros', date: '2025-12-29' },
-  { name: 'Año nuevo', category: 'Otros', date: '2026-01-01' },
-  { name: 'Futuro', category: 'Otros', date: '2026-01-02' },
+  { title: 'Diciembre', category: 'Otros', createdAt: '2025-12-29T12:00:00' },
+  { title: 'Año nuevo', category: 'Otros', createdAt: '2026-01-01T12:00:00' },
+  { title: 'Futuro', category: 'Otros', createdAt: '2026-01-02T12:00:00' },
 ];
 assert.deepEqual(filterExpenses(yearBoundary, { period: 'Semana' }, new Date(2026, 0, 1)), yearBoundary.slice(0, 2));
 assert.equal(movements.length, 5, 'Filtrar no debe modificar la lista original.');
-console.log('OK: formulario, montos ARS, gastos de ejemplo, búsqueda y filtros.');
+console.log('OK: formulario, montos ARS, búsqueda y filtros.');

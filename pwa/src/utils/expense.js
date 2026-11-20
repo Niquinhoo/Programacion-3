@@ -5,7 +5,7 @@ const dateFormatter = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 
 const normalize = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 export const formatAmount = (amount) => currency.format(amount).replace(/,00$/, '');
-export const formatDate = (date) => dateFormatter.format(new Date(`${date}T12:00:00`)).replace(/ de /g, ' ');
+export const formatDate = (date) => dateFormatter.format(new Date(date)).replace(/ de /g, ' ');
 
 export function filterExpenses(items, { query = '', period = 'Todos', category = '' }, today = new Date()) {
   const search = normalize(query.trim());
@@ -14,9 +14,10 @@ export function filterExpenses(items, { query = '', period = 'Todos', category =
   monday.setDate(day.getDate() - ((day.getDay() + 6) % 7));
   return items.filter((expense) => {
     if (category && expense.category !== category) return false;
-    if (search && !normalize(`${expense.name} ${expense.category}`).includes(search)) return false;
+    if (search && !normalize(`${expense.title} ${expense.category}`).includes(search)) return false;
     if (period === 'Todos') return true;
-    const date = new Date(`${expense.date}T00:00:00`);
+    const created = new Date(expense.createdAt);
+    const date = new Date(created.getFullYear(), created.getMonth(), created.getDate());
     if (period === 'Hoy') return date.getTime() === day.getTime();
     if (period === 'Semana') return date >= monday && date <= day;
     if (period === 'Mes') return date.getMonth() === day.getMonth() && date.getFullYear() === day.getFullYear();
@@ -35,5 +36,5 @@ export function validateExpense({ name, amount, category, notes }) {
   if (!Number.isSafeInteger(cents) || cents <= 0) return { error: 'El monto debe ser mayor que cero y estar dentro del rango permitido.' };
   if (!categories.includes(category)) return { error: 'Seleccioná una categoría válida.' };
   if (notes && notes.length > 1000) return { error: 'Las notas no pueden superar los 1000 caracteres.' };
-  return { expense: { name: trimmedName, amount: cents / 100, category, notes: notes?.trim() || null } };
+  return { expense: { title: trimmedName, amount: cents / 100, category, notes: notes?.trim() || null } };
 }

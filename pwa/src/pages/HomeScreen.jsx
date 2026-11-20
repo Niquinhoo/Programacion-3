@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import ExpenseCard from '../components/ExpenseCard.jsx';
 import InstallBanner from '../components/InstallBanner.jsx';
 import Icon from '../components/Icon.jsx';
+import { useExpenses } from '../context/ExpensesContext.jsx';
 
-export default function HomeScreen({ active, expenses, error, collapsed, transitioning, onHeroRequest }) {
+export default function HomeScreen({ active, collapsed, transitioning, onHeroRequest }) {
+  const { expenses, isLoaded } = useExpenses();
   const dragStartedCollapsed = useRef(false);
   const scroll = useRef(null);
   const touchY = useRef(0);
@@ -27,7 +29,7 @@ export default function HomeScreen({ active, expenses, error, collapsed, transit
     onTouchMove={(event) => { if (collapsed && event.touches[0].clientY > touchY.current && scroll.current.scrollTop <= 0) onHeroRequest(false); }}>
     <div className={`home-page${collapsed && transitioning ? ' hero-transitioning' : ''}`}>
       <section className="home-body"><div className="section-heading"><h2>Movimientos recientes</h2><Link to="/expenses">Ver todos<Icon name="arrow-forward" size={17} /></Link></div>
-        {error ? <p className="notice" role="alert">{error}</p> : <ul className="expense-list">{expenses.slice(0, 3).map((expense) => <ExpenseCard key={expense.id} expense={expense} />)}</ul>}
+        {!isLoaded ? <p className="muted" role="status">Cargando gastos…</p> : expenses.length ? <ul className="expense-list">{expenses.slice(0, 3).map((expense) => <ExpenseCard key={expense.id} expense={expense} />)}</ul> : <p className="muted">Todavía no registraste gastos.</p>}
         <InstallBanner />
       </section>
     </div>

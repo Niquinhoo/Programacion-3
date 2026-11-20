@@ -1,19 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mockExpenses } from '../src/data/mockExpenses.js';
 import { formatAmount, filterExpenses, validateExpense } from '../src/utils/expense.js';
 import { dateInBuenosAires, validateExpense as validateApiExpense } from '../worker/index.js';
 
-test('seed and display rules match Sprint 1', () => {
-  assert.deepEqual(new Set(mockExpenses.map((item) => item.id)), new Set(['1', '2', '3']));
-  assert.equal(mockExpenses.reduce((sum, item) => sum + item.amount, 0), 75000);
-  assert.equal(formatAmount(25000), '$ 25.000');
-  assert.equal(filterExpenses(mockExpenses, { query: 'supermercado' }).length, 1);
+test('display rules and filters use the Sprint 3 model', () => {
+  const items = [{ id: 'a', title: 'Supermercado', amount: 25000, category: 'Alimentos', createdAt: '2026-10-10T12:00:00' }];
+  assert.match(formatAmount(25000), /^\$\s25\.000$/);
+  assert.equal(filterExpenses(items, { query: 'supermercado' }).length, 1);
+  assert.equal(filterExpenses(items, { period: 'Hoy' }, new Date(2026, 9, 10)).length, 1);
+  assert.equal(validateExpense({ name: ' Test ', amount: '1', category: 'Otros' }).expense.title, 'Test');
 });
 
 test('client and Worker reject invalid amounts and accept decimal input', () => {
   assert.match(validateExpense({ name: 'Test', amount: '0', category: 'Otros' }).error, /mayor que cero/);
   assert.equal(validateExpense({ name: 'Test', amount: '250,50', category: 'Otros' }).expense.amount, 250.5);
+  assert.equal(validateExpense({ name: ' Test ', amount: '1', category: 'Otros' }).expense.title, 'Test');
   assert.match(validateApiExpense(null).error, /inválidos/);
   assert.match(validateApiExpense({ name: 'Test', amount: '0', category: 'Otros' }).error, /mayor que cero/);
   assert.deepEqual(validateApiExpense({ name: ' Test ', amount: '25,50', category: 'Otros' }).expense, { name: 'Test', amount: 25.5, category: 'Otros', notes: null });

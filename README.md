@@ -6,6 +6,7 @@ Repositorio con las dos implementaciones de ExpenseTracker:
 | --- | --- | --- |
 | STP1 | Expo / React Native en la raíz | `npm install` y `npm start`, abrir con Expo Go compatible con SDK 57 |
 | STP2 | React / Vite PWA en `pwa/` | Seguir [el README de la PWA](pwa/README.md) |
+| STP3 | Expo y PWA en la rama `STP3` | Seguir [el avance de persistencia](PERSISTENCIA.md) |
 
 PWA publicada: [expense-tracker-pwa.nicotrib699.workers.dev](https://expense-tracker-pwa.nicotrib699.workers.dev), con acceso público temporal para que la cátedra pueda revisarla sin iniciar sesión. Se quitó Cloudflare Access solo durante la corrección; los riesgos y la fecha de cierre están en el [análisis de riesgo](docs/despliegue-cloudflare-sprint-2.md#riesgo-de-la-apertura-y-por-qué-se-acepta). No cargues datos reales en la demostración.
 
@@ -16,7 +17,7 @@ incluidas en el [commit 7abdbcf](https://github.com/Niquinhoo/Programacion-3/com
 y desplegadas en Cloudflare al 100% del tráfico. El [registro de publicación](docs/despliegue-cloudflare-sprint-2.md#publicación-del-8-de-noviembre-de-2026)
 identifica la versión y sus comprobaciones.
 
-## Estado de la entrega
+## Estado de la entrega de STP2
 
 La PWA conserva la última lista de D1 para consultar gastos y detalles sin
 conexión, después de una primera carga correcta. Las altas requieren internet.

@@ -9,10 +9,14 @@ catch { playwright = require(process.env.PLAYWRIGHT_MODULE || resolve(process.en
 const browser = await playwright.chromium.launch({ headless: true, channel: 'chrome' });
 try {
   const page = await browser.newPage();
-  await page.route('**/api/expenses', route => route.fulfill({ json: [{ id: '1', name: 'Un nombre de gasto muy largo que debe terminar en puntos suspensivos', amount: 90071992547409.91, category: 'Otros', date: '2026-11-09' }] }));
+  await page.goto(`${process.env.PWA_URL || 'http://127.0.0.1:5173'}/expenses`);
+  await page.getByRole('button', { name: 'Nuevo gasto', exact: true }).click();
+  await page.getByPlaceholder('Ej.: Supermercado').fill('Un nombre de gasto muy largo que debe terminar en puntos suspensivos');
+  await page.getByPlaceholder('Ej.: 25000,50').fill('90071992547409,91');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
   for (const width of [320, 390, 600]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto('http://127.0.0.1:5173/expenses');
     const card = page.locator('.listing-page .expense-card');
     await card.waitFor();
     const bounds = await card.evaluate(el => {
