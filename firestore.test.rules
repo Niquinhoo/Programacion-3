@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// Modo de prueba, como pide la consigna: cualquiera puede leer y escribir hasta el 20/12/2026.
+// Después de esa fecha Firestore rechaza todo. Para validar el modelo, publicar firestore.rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if request.time < timestamp.date(2026, 12, 20);
+    }
+  }
+}

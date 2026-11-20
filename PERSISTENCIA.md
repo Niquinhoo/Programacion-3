@@ -10,8 +10,8 @@ La rama `STP3` contiene Expo en la raíz y la PWA en `pwa/`. [Consigna de la cá
 | US 2 — Registrar y eliminar | Hecha en ambas apps |
 | US 3 — AsyncStorage (Expo) | Hecha; falta probar el cierre desde el selector de apps en Expo Go |
 | US 4 — localStorage (PWA) | Hecha y verificada en el navegador |
-| US 5 — Cloud Firestore | Código listo en ambas apps; falta crear el proyecto de Firebase, completar `.env` y probar |
-| US 6 — Pruebas sin conexión | Pendiente, requiere la US 5 configurada |
+| US 5 — Cloud Firestore | Proyecto configurado. Probado en la PWA (alta, tiempo real y baja); falta Expo Go y publicar en Cloudflare |
+| US 6 — Pruebas sin conexión | Pendiente: hay que hacerlas en el teléfono y en la PWA, con capturas |
 
 ## Arquitectura por capas
 
@@ -72,31 +72,53 @@ En las dos apps, la lectura local está dentro de `try/catch`. Si el JSON guarda
 | `src/services/firebase.js` | Expo: `initializeApp` + `getFirestore` (caché en memoria) |
 | `pwa/src/services/firebase.js` | PWA: `initializeApp` + `initializeFirestore` con `persistentLocalCache` (IndexedDB) y `persistentMultipleTabManager`, para que la caché funcione con la PWA abierta en varias pestañas |
 | `src/context/ExpensesContext.js` y `pwa/src/context/ExpensesContext.jsx` | Lectura con `onSnapshot()` ordenada por `createdAt` descendente, alta con `addDoc()` y baja con `deleteDoc()` |
-| `firestore.rules` | Reglas para pegar en Firebase Console: validan el modelo y bloquean la edición |
+| `firebase.json`, `.firebaserc` | Vinculan el repo al proyecto y definen las reglas que se publican |
+| `firestore.test.rules` | Reglas publicadas (modo de prueba hasta el 20/12/2026) |
+| `firestore.rules` | Alternativa estricta: valida el modelo y bloquea la edición |
 
 - **Tiempo real:** `onSnapshot()` queda suscrito a la colección. Un alta o baja hecha en la otra app llega sola y actualiza el estado, sin recargar.
 - **Optimistic UI:** el formulario no espera a `addDoc()`. Sin conexión esa promesa no se resuelve hasta que el servidor confirma, y el formulario quedaría colgado. El snapshot local muestra el gasto al instante.
 - **Fechas pendientes:** `serverTimestamp()` vale `null` hasta que el servidor confirma. Por eso se lee con `doc.data({ serverTimestamps: 'estimate' })`.
 - **Diferencia de caché:** el SDK web guarda la caché en IndexedDB, que no existe en React Native. En Expo la caché vive en memoria: funciona sin conexión mientras la app está abierta, pero lo que no se sincronizó se pierde al cerrarla. La US 6 lo va a comprobar en la prueba 3.
 
-## Configuración pendiente (la hacés vos)
+## Configuración de Firebase
 
-1. **Proyecto de Firebase.** En [Firebase Console](https://console.firebase.google.com), crear un proyecto y una base Firestore. La consigna pide modo de prueba; conviene publicar enseguida el contenido de `firestore.rules`.
-2. **App web.** Registrar una app web (la consigna sugiere `expense-tracker-web`). La misma configuración sirve para Expo y para la PWA.
-3. **Variables.** Copiar los valores de `firebaseConfig`:
+Se configuró con Firebase CLI el 20/11/2026:
 
-   | Dato de Firebase | Expo (`.env` en la raíz) | PWA (`pwa/.env`) |
-   | --- | --- | --- |
-   | `apiKey` | `EXPO_PUBLIC_FIREBASE_API_KEY` | `VITE_FIREBASE_API_KEY` |
-   | `authDomain` | `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN` | `VITE_FIREBASE_AUTH_DOMAIN` |
-   | `projectId` | `EXPO_PUBLIC_FIREBASE_PROJECT_ID` | `VITE_FIREBASE_PROJECT_ID` |
-   | `storageBucket` | `EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET` | `VITE_FIREBASE_STORAGE_BUCKET` |
-   | `messagingSenderId` | `EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | `VITE_FIREBASE_MESSAGING_SENDER_ID` |
-   | `appId` | `EXPO_PUBLIC_FIREBASE_APP_ID` | `VITE_FIREBASE_APP_ID` |
+| Recurso | Valor |
+| --- | --- |
+| Proyecto | `expensetracker-prog3` (nombre visible: ExpenseTracker) |
+| Base de datos | Firestore nativo `(default)` en `southamerica-east1` (São Paulo) |
+| App web | `expense-tracker-web`; Expo y la PWA usan la misma configuración |
+| Reglas publicadas | `firestore.test.rules`: modo de prueba, lectura y escritura abiertas **hasta el 20/12/2026** |
 
-   Los `.env` están en `.gitignore`; solo se versionan los `.env.example`. Después de crear o cambiar `.env`, reiniciar `npx expo start` (con `--clear` si no toma los valores) y `npm run dev`.
-4. **Cloudflare.** Cargar las seis variables `VITE_FIREBASE_*` donde se compila la PWA: en tu `.env` si publicás con Wrangler, o en *Workers & Pages → expense-tracker-pwa → Settings → Build → Variables* si el deploy lo hace Workers Builds desde git. Después, volver a publicar.
-5. **API key (opcional).** En Google Cloud Console, restringir la API key a los referrers `expense-tracker-pwa.nicotrib699.workers.dev/*` y `localhost`. Ojo: Expo Go no envía referrer. Si se restringe la key, la app móvil necesita otra key sin esa restricción.
+`firebase.json` y `.firebaserc` dejan el proyecto vinculado. Para volver a publicar las reglas:
+
+```sh
+firebase deploy --only firestore
+```
+
+`firestore.rules` queda como alternativa más estricta: valida el modelo y bloquea la edición. Para usarla, cambiá `"rules"` en `firebase.json` y volvé a publicar. **Antes del 20/12/2026** hay que extender la fecha de `firestore.test.rules` o pasar a `firestore.rules`. Si no, Firestore rechaza todas las lecturas y escrituras.
+
+### Variables de entorno
+
+Los valores salen de `firebase apps:sdkconfig WEB`. Ya están cargados en `.env` (Expo) y `pwa/.env` (PWA), que están en `.gitignore`. En git solo van los `.env.example`.
+
+| Dato de Firebase | Expo (`.env` en la raíz) | PWA (`pwa/.env`) |
+| --- | --- | --- |
+| `apiKey` | `EXPO_PUBLIC_FIREBASE_API_KEY` | `VITE_FIREBASE_API_KEY` |
+| `authDomain` | `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN` | `VITE_FIREBASE_AUTH_DOMAIN` |
+| `projectId` | `EXPO_PUBLIC_FIREBASE_PROJECT_ID` | `VITE_FIREBASE_PROJECT_ID` |
+| `storageBucket` | `EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET` | `VITE_FIREBASE_STORAGE_BUCKET` |
+| `messagingSenderId` | `EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | `VITE_FIREBASE_MESSAGING_SENDER_ID` |
+| `appId` | `EXPO_PUBLIC_FIREBASE_APP_ID` | `VITE_FIREBASE_APP_ID` |
+
+En otra computadora, copiá `.env.example` a `.env` y completalo con la salida de `firebase apps:sdkconfig WEB`. Después de cambiar un `.env`, reiniciá `npx expo start --clear` y `npm run dev`.
+
+### Pendiente
+
+1. **Cloudflare.** Cargar las seis variables `VITE_FIREBASE_*` donde se compila la PWA: en `pwa/.env` si publicás con Wrangler desde tu máquina, o en *Workers & Pages → expense-tracker-pwa → Settings → Build → Variables* si el deploy lo hace Workers Builds desde git. Después, volver a publicar.
+2. **API key (opcional).** En Google Cloud Console, restringir la API key a los referrers `expense-tracker-pwa.nicotrib699.workers.dev/*` y `localhost`. Ojo: Expo Go no envía referrer. Si se restringe la key, la app móvil necesita otra key sin esa restricción.
 
 ### Decisiones abiertas para revisar
 
@@ -137,5 +159,5 @@ Faltan las capturas y el video o GIF con las dos apps abiertas a la vez.
 - En la PWA se comprobó en Chromium que el switch se conserva al recargar, que las dos claves aparecen en Local Storage y que un JSON dañado no rompe la app.
 - `npx expo export --platform android` arma el bundle con `firebase` y con las variables `EXPO_PUBLIC_` incluidas.
 - Se probó la PWA con una configuración falsa y la red cortada: el primer snapshot sale de IndexedDB, el alta aparece al instante (Optimistic UI) y no se escribe nada en `localStorage`.
-- El código de Firestore todavía no se probó contra un proyecto real: falta la configuración.
+- **Prueba contra Firestore real (PWA, 20/11/2026):** dos contextos de Chromium aislados abrieron la PWA. El gasto creado en uno apareció en el otro sin recargar. Por REST se comprobó que el documento tenía exactamente `title`, `amount` (número), `category`, `notes` (`null`) y `createdAt` (timestamp del servidor). La baja desde el segundo contexto lo borró en el primero y en Firestore. La colección quedó vacía. Es evidencia web, no reemplaza las pruebas en Expo Go.
 - **Si la configuración está mal** (por ejemplo, un `projectId` inexistente) y hay conexión, el SDK reintenta sin emitir ni snapshot ni error, y las pantallas se quedan en "Cargando gastos…". Si pasa eso, revisá las variables y la pestaña Network (`firestore.googleapis.com`).
