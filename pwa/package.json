@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "node --test",
     "test:ui": "node checks/stp1-parity.mjs",
-    "test:offline": "node checks/offline.mjs"
+    "test:offline": "node checks/offline.mjs",
+    "test:us6": "node checks/us6-offline.mjs"
   },
   "dependencies": {
     "firebase": "^13.4.0",

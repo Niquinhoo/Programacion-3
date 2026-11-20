@@ -1,32 +1,86 @@
-# ExpenseTracker — Sprint 3
+# ExpenseTracker — Sprint 3: persistencia
 
-La rama `STP3` contiene Expo en la raíz y la PWA en `pwa/`. [Consigna de la cátedra](https://programacion3.notion.site/ExpenseTracker-Sprint-3-41a28c25041380349619f419429b2ead)
+La rama `STP3` tiene la app Expo en la raíz y la PWA en `pwa/`. Las dos comparten el modelo de datos, la colección de Firestore y el comportamiento. [Consigna de la cátedra](https://programacion3.notion.site/ExpenseTracker-Sprint-3-41a28c25041380349619f419429b2ead)
 
-## Estado actual
+## Guía rápida para la revisión
 
-| Historia | Estado |
+| Qué | Dónde |
 | --- | --- |
-| US 1 — Context de gastos | Hecha en ambas apps |
-| US 2 — Registrar y eliminar | Hecha en ambas apps |
-| US 3 — AsyncStorage (Expo) | Hecha; falta probar el cierre desde el selector de apps en Expo Go |
-| US 4 — localStorage (PWA) | Hecha y verificada en el navegador |
-| US 5 — Cloud Firestore | Proyecto configurado. Probado en la PWA (alta, tiempo real y baja); falta Expo Go y publicar en Cloudflare |
-| US 6 — Pruebas sin conexión | Pendiente: hay que hacerlas en el teléfono y en la PWA, con capturas |
+| PWA de STP3 publicada | [expense-tracker-pwa-stp3.nicotrib699.workers.dev](https://expense-tracker-pwa-stp3.nicotrib699.workers.dev) |
+| PWA de STP2 (sigue online, con D1) | [expense-tracker-pwa.nicotrib699.workers.dev](https://expense-tracker-pwa.nicotrib699.workers.dev) |
+| Proyecto de Firebase | `expensetracker-prog3`, Firestore en `southamerica-east1`, colección `expenses` |
+| Capturas de la US 6 | [`docs/evidence/stp3/`](docs/evidence/stp3/) |
+| Prueba automática de la US 6 (PWA) | [`pwa/checks/us6-offline.mjs`](pwa/checks/us6-offline.mjs) |
 
-## Arquitectura por capas
+### Ejecutar las apps con Firestore
+
+La configuración web de Firebase no es secreta: identifica al proyecto, pero no da permisos. Lo que protege la base son las reglas. Los `.env` no se versionan, así que hay que crearlos con estos valores:
+
+**`.env` en la raíz (Expo):**
+
+```sh
+EXPO_PUBLIC_FIREBASE_API_KEY=AIzaSyBc9G7XPYX1Mu4IF0ZxI3yqVTQR68rVAdY
+EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=expensetracker-prog3.firebaseapp.com
+EXPO_PUBLIC_FIREBASE_PROJECT_ID=expensetracker-prog3
+EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=expensetracker-prog3.firebasestorage.app
+EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=982084469956
+EXPO_PUBLIC_FIREBASE_APP_ID=1:982084469956:web:5b9a7039323008096cf591
+```
+
+**`pwa/.env` (PWA):** las mismas seis claves, con el prefijo `VITE_FIREBASE_` en lugar de `EXPO_PUBLIC_FIREBASE_`.
+
+```sh
+# Expo (raíz): abrir con Expo Go compatible con SDK 57
+npm install
+npx expo start --clear
+
+# PWA
+cd pwa
+npm install
+npm run dev
+```
+
+Sin `.env`, las dos apps funcionan igual, pero guardan los gastos solo en el dispositivo (modo de las US 3 y 4).
+
+### Ver los datos de Firestore
+
+- **Firebase Console:** solo pueden entrar las cuentas invitadas al proyecto. Si la cátedra necesita acceso, hay que agregar su correo en *Configuración del proyecto → Usuarios y permisos*.
+- **Sin cuenta, por REST** (lectura, mientras sigan vigentes las reglas de prueba):
+
+  ```sh
+  curl "https://firestore.googleapis.com/v1/projects/expensetracker-prog3/databases/(default)/documents/expenses?key=AIzaSyBc9G7XPYX1Mu4IF0ZxI3yqVTQR68rVAdY"
+  ```
+
+> **Vigencia:** las reglas de prueba publicadas permiten leer y escribir **hasta el 20/12/2026**. Después Firestore rechaza todo, y las dos apps se quedan en "Cargando gastos…", hasta que se extienda la fecha en `firestore.test.rules` y se ejecute `firebase deploy --only firestore`.
+
+## Estado de las historias
+
+| Historia | Expo | PWA |
+| --- | --- | --- |
+| US 1 — Context de gastos | Hecha | Hecha |
+| US 2 — Registrar y eliminar | Hecha | Hecha |
+| US 3 — AsyncStorage | Hecha; falta la prueba de cierre en Expo Go | — |
+| US 4 — localStorage | — | Hecha y verificada |
+| US 5 — Cloud Firestore | Hecha; falta verificarla en Expo Go | Hecha, publicada y verificada contra Firestore |
+| US 6 — Pruebas sin conexión | Pendiente: requiere el teléfono (guía más abajo) | Hecha, con capturas |
+
+## 1. Qué se guarda en cada lugar (arquitectura por capas)
 
 | Capa | Qué guarda | Expo | PWA | Por qué |
 | --- | --- | --- | --- | --- |
 | 1 — Local, clave-valor | Ajustes (`notifications`, `darkMode`) | AsyncStorage | localStorage | Son preferencias de cada dispositivo: no tiene sentido compartirlas |
-| 2 — Remota | Gastos | Firestore con caché en memoria | Firestore con caché en IndexedDB | Tienen que verse iguales en el teléfono y en la PWA, en tiempo real |
+| 2 — Remota | Gastos | Firestore con caché en memoria | Firestore con caché en IndexedDB | Tienen que ser los mismos en el teléfono y en la PWA, y actualizarse en tiempo real |
 
-Las pantallas no conocen ninguna de las dos capas: solo usan `useExpenses()`. La migración a Firestore cambió el Provider y nada más.
+Las pantallas no acceden al almacenamiento: solo usan `useExpenses()`. Pasar de almacenamiento local a Firestore cambió el `ExpensesProvider` y nada más.
 
-**Modo sin configuración.** Si faltan las variables de Firebase, `db` vale `null` y el Provider guarda los gastos en la capa 1, igual que en las US 3 y 4. Así la app funciona antes de crear el proyecto de Firebase, y las pruebas locales no escriben en la nube. Cuando las variables existen, los gastos ya no se guardan localmente.
+Las claves locales son las mismas en las dos plataformas:
 
-## Modelo de datos
+| Clave | Contenido |
+| --- | --- |
+| `@expensetracker/settings` | `{ notifications, darkMode }` en JSON |
+| `@expensetracker/expenses` | Arreglo de gastos en JSON. Solo se usa sin configuración de Firebase |
 
-Ambas apps escriben el mismo documento en la colección `expenses`:
+**Modelo de datos.** Ambas apps escriben el mismo documento en `expenses`:
 
 ```js
 {
@@ -38,139 +92,116 @@ Ambas apps escriben el mismo documento en la colección `expenses`:
 }
 ```
 
-El `id` es el `doc.id` de Firestore. Al leer, el Provider convierte `createdAt` a fecha ISO, así que las pantallas reciben lo mismo que en la etapa local. También agrega `pending` a partir de `doc.metadata.hasPendingWrites`, que indica si el gasto todavía no llegó al servidor. Ese campo no se guarda. El color y el ícono de la categoría no se guardan.
+El `id` es el `doc.id` de Firestore. Al leer, el Provider convierte `createdAt` a fecha ISO, así que las pantallas reciben el mismo formato que en la etapa local. El color y el ícono de la categoría no se guardan: salen de la lista de categorías del código. La consigna usa `"Alimentación"` como ejemplo; las apps mantienen `"Alimentos"` desde STP1.
 
-> **Para revisar:** el ejemplo de la consigna usa la categoría `"Alimentación"`; las apps usan `"Alimentos"` desde STP1. Si la cátedra exige los nombres exactos, hay que cambiar `src/data/categories.js`, `pwa/src/data/categories.js` y `firestore.rules`.
+## 2. Hidratación y la bandera `isLoaded`
 
-## Context
+**React Native.** AsyncStorage es asíncrono, así que el primer render siempre arranca vacío. Un `useEffect` de montaje lee la clave, hace `JSON.parse` y recién entonces marca los datos como cargados. Un segundo `useEffect` guarda con `JSON.stringify` cada vez que cambian los datos, pero solo después de esa lectura. Mientras `isLoaded` sea `false`, Inicio, Gastos y el detalle muestran un `ActivityIndicator`.
 
-Cada app monta un `ExpensesProvider`: en `App.js` envuelve `NavigationContainer` y en `main.jsx` envuelve la app con el router. `useExpenses()` entrega `expenses`, `settings`, `isLoaded`, `addExpense`, `removeExpense` y `updateSetting`.
+Sin ese control, el efecto de guardado corre en el primer render y escribe `[]` en la clave antes de que termine la lectura: se pierden todos los datos guardados. Es el error más común de este patrón. La bandera existe para que el primer guardado ocurra después de la hidratación.
 
-Las claves locales son las mismas en las dos plataformas:
+**PWA.** `localStorage` es síncrono, así que se lee directamente en el valor inicial del estado (`useState(() => leerGastos())`). El primer render ya tiene los datos y no hay render vacío. En React Native no se puede hacer igual: `AsyncStorage.getItem()` devuelve una promesa, y el inicializador de `useState` no puede esperarla.
 
-| Clave | Contenido |
-| --- | --- |
-| `@expensetracker/expenses` | Arreglo de gastos en JSON (solo en el modo sin configuración) |
-| `@expensetracker/settings` | `{ notifications, darkMode }` en JSON |
-
-## Hidratación y la bandera `isLoaded`
-
-**React Native.** AsyncStorage es asíncrono, así que el primer render siempre arranca vacío. Un `useEffect` de montaje lee la clave, hace `JSON.parse` y recién entonces marca los datos como cargados. Otro `useEffect` guarda con `JSON.stringify` cada vez que cambian los datos, pero solo después de esa lectura. Mientras tanto, Inicio, Gastos y el detalle muestran un `ActivityIndicator`. Hay una bandera para los ajustes y otra para los gastos, e `isLoaded` es `true` cuando las dos lo son.
-
-Sin ese control, el efecto de guardado corre en el primer render y escribe `[]` antes de que termine la lectura: se pierden todos los datos. *(Pendiente: reproducirlo a propósito en Expo Go y dejar la captura acá.)*
-
-**PWA.** `localStorage` es síncrono, así que se lee en el valor inicial del estado (`useState(() => leerGastos())`). El primer render ya tiene los datos, así que no hay render vacío. En React Native no se puede hacer igual: `AsyncStorage.getItem()` devuelve una promesa, y el inicializador de `useState` no puede esperarla.
-
-**Con Firestore.** En las dos apps, `isLoaded` pasa a `true` con el primer snapshot. En la PWA ese snapshot puede venir de la caché de IndexedDB, así que llega aunque no haya conexión.
+**Con Firestore.** En las dos apps, `isLoaded` pasa a `true` con el primer snapshot de `onSnapshot()`. En la PWA ese snapshot puede venir de IndexedDB, así que llega aunque no haya conexión.
 
 En las dos apps, la lectura local está dentro de `try/catch`. Si el JSON guardado está dañado, la app arranca con la lista vacía y los ajustes por defecto en lugar de romperse.
 
-## Conexión con Firestore
+## 3. Conexión con Firestore y tiempo real
 
 | Archivo | Qué hace |
 | --- | --- |
-| `src/services/firebase.js` | Expo: `initializeApp` + `getFirestore` (caché en memoria) |
-| `pwa/src/services/firebase.js` | PWA: `initializeApp` + `initializeFirestore` con `persistentLocalCache` (IndexedDB) y `persistentMultipleTabManager`, para que la caché funcione con la PWA abierta en varias pestañas |
-| `src/context/ExpensesContext.js` y `pwa/src/context/ExpensesContext.jsx` | Lectura con `onSnapshot()` ordenada por `createdAt` descendente, alta con `addDoc()` y baja con `deleteDoc()` |
-| `firebase.json`, `.firebaserc` | Vinculan el repo al proyecto y definen las reglas que se publican |
-| `firestore.test.rules` | Reglas publicadas (modo de prueba hasta el 20/12/2026) |
-| `firestore.rules` | Alternativa estricta: valida el modelo y bloquea la edición |
+| [`src/services/firebase.js`](src/services/firebase.js) | Expo: `initializeApp` + `getFirestore` (caché en memoria) |
+| [`pwa/src/services/firebase.js`](pwa/src/services/firebase.js) | PWA: `initializeFirestore` con `persistentLocalCache` (IndexedDB) y `persistentMultipleTabManager`, para que la caché funcione con varias pestañas abiertas |
+| [`src/context/ExpensesContext.js`](src/context/ExpensesContext.js), [`pwa/src/context/ExpensesContext.jsx`](pwa/src/context/ExpensesContext.jsx) | `onSnapshot()` sobre `expenses` ordenado por `createdAt` descendente, `addDoc()` con `serverTimestamp()` y `deleteDoc()` |
+| [`firebase.json`](firebase.json), [`.firebaserc`](.firebaserc) | Vinculan el repo al proyecto y definen qué reglas se publican |
+| [`firestore.test.rules`](firestore.test.rules) | Reglas publicadas: modo de prueba hasta el 20/12/2026 |
+| [`firestore.rules`](firestore.rules) | Alternativa estricta: valida el modelo y bloquea la edición |
 
-- **Tiempo real:** `onSnapshot()` queda suscrito a la colección. Un alta o baja hecha en la otra app llega sola y actualiza el estado, sin recargar.
+- **Configuración:** la configuración de la app web sale de variables de entorno (`EXPO_PUBLIC_` en Expo y `VITE_` en la PWA). No está escrita en el código.
+- **Tiempo real:** `onSnapshot()` deja una suscripción abierta sobre la colección. Un alta o una baja hecha en la otra app llega sola y actualiza el estado del Provider, sin recargar.
 - **Optimistic UI:** el formulario no espera a `addDoc()`. Sin conexión esa promesa no se resuelve hasta que el servidor confirma, y el formulario quedaría colgado. El snapshot local muestra el gasto al instante.
 - **Fechas pendientes:** `serverTimestamp()` vale `null` hasta que el servidor confirma. Por eso se lee con `doc.data({ serverTimestamps: 'estimate' })`.
-- **Diferencia de caché:** el SDK web guarda la caché en IndexedDB, que no existe en React Native. En Expo la caché vive en memoria: funciona sin conexión mientras la app está abierta, pero lo que no se sincronizó se pierde al cerrarla. La US 6 lo va a comprobar en la prueba 3.
+- **Escrituras pendientes:** el Provider expone `pending` a partir de `doc.metadata.hasPendingWrites`, que es la forma de ver la cola de sincronización de Firestore. Las pantallas todavía no lo muestran.
+- **Diferencia de caché:** el SDK web guarda la caché en IndexedDB, que no existe en React Native. En Expo la caché vive en memoria: funciona sin conexión mientras la app está abierta, pero lo que no se sincronizó se pierde al cerrarla.
 
-## Configuración de Firebase
+## 4. Pruebas sin conexión (US 6)
 
-Se configuró con Firebase CLI el 20/11/2026:
+| # | Prueba | React Native (Expo Go) | PWA |
+| --- | --- | --- | --- |
+| 1 | Sin conexión, crear un gasto. ¿Aparece en el listado? | Pendiente | **Sí**, al instante, desde la caché local |
+| 2 | Volver a conectar. ¿Aparece en Firestore y en la otra app? | Pendiente | **Sí**: llegó a Firestore con `createdAt` del servidor y apareció sin recargar en otra instancia |
+| 3 | Sin conexión, crear un gasto, cerrar la app y volver a abrirla con conexión. ¿Se conservó? | Pendiente (se espera que **no**) | **Sí**: sobrevivió al cierre y se sincronizó al reabrir |
+| 4 | Sin conexión, abrir la app desde cero. ¿Se ven los gastos? | Pendiente | **Sí**: el Service Worker sirve la app y Firestore muestra los gastos desde IndexedDB |
 
-| Recurso | Valor |
-| --- | --- |
-| Proyecto | `expensetracker-prog3` (nombre visible: ExpenseTracker) |
-| Base de datos | Firestore nativo `(default)` en `southamerica-east1` (São Paulo) |
-| App web | `expense-tracker-web`; Expo y la PWA usan la misma configuración |
-| Reglas publicadas | `firestore.test.rules`: modo de prueba, lectura y escritura abiertas **hasta el 20/12/2026** |
+### PWA
 
-`firebase.json` y `.firebaserc` dejan el proyecto vinculado. Para volver a publicar las reglas:
+Las pruebas se ejecutaron el 20/11/2026 contra la URL publicada de STP3, con Chromium en un perfil persistente de 390 × 844 px, igual que una PWA instalada que conserva sus datos entre aperturas. El modo sin conexión se simuló como en DevTools → Offline. El script [`pwa/checks/us6-offline.mjs`](pwa/checks/us6-offline.mjs) también consulta Firestore por REST para comprobar en qué momento el gasto llega al servidor. Al terminar, borra los gastos de prueba.
+
+Para repetirlas (desde `pwa/`, con `pwa/.env` y Playwright con Chromium):
 
 ```sh
-firebase deploy --only firestore
+npm run test:us6
 ```
 
-`firestore.rules` queda como alternativa más estricta: valida el modelo y bloquea la edición. Para usarla, cambiá `"rules"` en `firebase.json` y volvé a publicar. **Antes del 20/12/2026** hay que extender la fecha de `firestore.test.rules` o pasar a `firestore.rules`. Si no, Firestore rechaza todas las lecturas y escrituras.
-
-### Variables de entorno
-
-Los valores salen de `firebase apps:sdkconfig WEB`. Ya están cargados en `.env` (Expo) y `pwa/.env` (PWA), que están en `.gitignore`. En git solo van los `.env.example`.
-
-| Dato de Firebase | Expo (`.env` en la raíz) | PWA (`pwa/.env`) |
+| 1. Alta sin conexión | 2. Al reconectar | 2. En otra instancia |
 | --- | --- | --- |
-| `apiKey` | `EXPO_PUBLIC_FIREBASE_API_KEY` | `VITE_FIREBASE_API_KEY` |
-| `authDomain` | `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN` | `VITE_FIREBASE_AUTH_DOMAIN` |
-| `projectId` | `EXPO_PUBLIC_FIREBASE_PROJECT_ID` | `VITE_FIREBASE_PROJECT_ID` |
-| `storageBucket` | `EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET` | `VITE_FIREBASE_STORAGE_BUCKET` |
-| `messagingSenderId` | `EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | `VITE_FIREBASE_MESSAGING_SENDER_ID` |
-| `appId` | `EXPO_PUBLIC_FIREBASE_APP_ID` | `VITE_FIREBASE_APP_ID` |
+| ![Gasto creado sin conexión en el listado](docs/evidence/stp3/pwa-us6-1-alta-sin-conexion.png) | ![La misma PWA después de reconectar](docs/evidence/stp3/pwa-us6-2-reconectada.png) | ![Otra instancia recibe el gasto sin recargar](docs/evidence/stp3/pwa-us6-2-otra-instancia.png) |
 
-En otra computadora, copiá `.env.example` a `.env` y completalo con la salida de `firebase apps:sdkconfig WEB`. Después de cambiar un `.env`, reiniciá `npx expo start --clear` y `npm run dev`.
+| 3. Antes de cerrar (sin conexión) | 3. Reabierta con conexión | 4. Apertura sin conexión |
+| --- | --- | --- |
+| ![Segundo gasto creado sin conexión](docs/evidence/stp3/pwa-us6-3-antes-de-cerrar.png) | ![El gasto sigue después de reabrir](docs/evidence/stp3/pwa-us6-3-reabierta.png) | ![La app abre sin conexión con los gastos guardados](docs/evidence/stp3/pwa-us6-4-apertura-sin-conexion.png) |
 
-### Pendiente
+Las capturas no muestran un indicador de "sin conexión", porque la interfaz no tiene uno. El estado de la red lo controla el script, y en cada paso comprueba en Firestore que el gasto todavía no llegó (pruebas 1 y 3) o que ya llegó (pruebas 2 y 3). Son capturas de Chromium en computadora, no de un teléfono.
 
-1. **Cloudflare.** STP3 se publica en su propio Worker, `expense-tracker-pwa-stp3`, y STP2 sigue online en `expense-tracker-pwa`:
+### React Native (pendiente, en el teléfono)
 
-   | Worker | URL | Contenido |
-   | --- | --- | --- |
-   | `expense-tracker-pwa-stp3` | [expense-tracker-pwa-stp3.nicotrib699.workers.dev](https://expense-tracker-pwa-stp3.nicotrib699.workers.dev) | STP3: solo archivos estáticos; los gastos van a Firestore |
-   | `expense-tracker-pwa` | [expense-tracker-pwa.nicotrib699.workers.dev](https://expense-tracker-pwa.nicotrib699.workers.dev) | STP2: API con D1; Workers Builds publica la rama `STP2` |
+Estas pruebas requieren Expo Go en un teléfono. No se reemplazan con la versión web de Expo.
 
-   El 20/11/2026, STP3 se publicó con Wrangler (versión `53853167`) y se probó contra Firestore en su URL. El Worker de STP2 volvió a su última versión (`cbe0abe9`). Workers Builds de `expense-tracker-pwa-stp3` quedó conectado así:
-   - Repositorio `Niquinhoo/Programacion-3`, rama de producción `STP3` y directorio raíz `pwa`.
-   - Build command `npm run build` y deploy command `npx wrangler deploy --config dist/wrangler.json`.
-   - Preview builds desactivados.
-   - Las seis variables `VITE_FIREBASE_*` como variables de build.
+1. Con conexión, abrir la app con `npx expo start --clear` y el `.env` cargado. Esperar a que carguen los gastos.
+2. **Prueba 1:** activar el modo avión, crear un gasto y comprobar que aparece en el listado. Captura.
+3. **Prueba 2:** desactivar el modo avión. Comprobar que el gasto aparece en la PWA abierta en otro dispositivo, y en Firestore Console o por REST. Captura de las dos apps.
+4. **Prueba 3:** activar el modo avión, crear otro gasto, cerrar Expo Go desde el selector de apps, desactivar el modo avión y volver a abrir. Anotar si el gasto sigue.
+5. **Prueba 4:** activar el modo avión, cerrar Expo Go y abrirlo de nuevo. Anotar si se ven los gastos.
 
-   Cada push a `STP3` publica la PWA en su Worker, y cada push a `STP2` publica STP2 en el suyo.
-2. **API key (opcional).** En Google Cloud Console, restringir la API key a los referrers `expense-tracker-pwa.nicotrib699.workers.dev/*` y `localhost`. Ojo: Expo Go no envía referrer. Si se restringe la key, la app móvil necesita otra key sin esa restricción.
+Guardar las capturas en `docs/evidence/stp3/` con el prefijo `expo-us6-` y completar la columna de la tabla.
 
-### Decisiones abiertas para revisar
+**Por qué la prueba 3 debería dar distinto.** En la PWA, la escritura pendiente queda guardada en IndexedDB, que sobrevive al cierre. Al reabrir con conexión, el SDK la envía. En React Native no hay IndexedDB, así que `getFirestore()` usa una caché en memoria: la escritura pendiente vive solo en la memoria del proceso. Al cerrar la app desde el selector, el proceso termina y el gasto se pierde antes de llegar al servidor. Por la misma razón, en la prueba 4 la app móvil abierta en modo avión no tiene datos que mostrar, mientras que la PWA los lee de IndexedDB.
 
-- **Worker y D1:** `pwa/wrangler.jsonc` y `pwa/worker/index.js` siguen sirviendo la API `/api/expenses` de STP2 sobre D1, que la PWA ya no usa. Se dejaron para no cambiar el deploy sin tu revisión. Para servir solo archivos estáticos, habría que quitar `main`, `run_worker_first` y `d1_databases`. La base D1 no se borra al sacarla de la configuración.
-- **Deploy automático:** `STP2` se publica sola desde git. Revisá en Cloudflare qué rama dispara la publicación antes de pushear `STP3`.
-- **Seguridad:** sin Authentication, cualquiera que tenga la configuración puede leer y borrar gastos. Las reglas solo validan la forma de los documentos. Authentication es parte del Bonus.
-- **Indicador de pendientes:** cada gasto ya trae `pending`, pero las pantallas todavía no lo muestran.
-- **Modo oscuro:** el switch guarda su valor, pero todavía no aplica un tema oscuro.
+Faltan también el video o GIF con las dos apps abiertas a la vez, mostrando un gasto creado en una que aparece en la otra.
 
-## Pruebas de la US 6
-
-| # | Prueba | React Native | PWA |
-| --- | --- | --- | --- |
-| 1 | Sin conexión, crear un gasto. ¿Aparece en el listado? | Pendiente | Pendiente |
-| 2 | Volver a conectar. ¿Aparece en Firestore Console y en la otra app? | Pendiente | Pendiente |
-| 3 | Sin conexión, crear un gasto, cerrar la app y volver a abrirla con conexión. ¿Se conservó? | Pendiente (se espera que **no**, por la caché en memoria) | Pendiente (se espera que **sí**, por IndexedDB) |
-| 4 | Sin conexión, abrir la app desde cero. ¿Se ven los gastos? | Pendiente | Pendiente |
-
-Faltan las capturas y el video o GIF con las dos apps abiertas a la vez.
-
-## Comparación entre versiones
+## 5. Comparación entre versiones
 
 | Concepto | React Native (Expo) | PWA (React + Vite) |
 | --- | --- | --- |
 | Almacenamiento local | AsyncStorage (asíncrono) | localStorage (síncrono) |
-| Hidratación | `useEffect` + bandera | Valor inicial de `useState` |
+| Hidratación | `useEffect` + bandera `isLoaded` | Valor inicial de `useState` |
 | Provider | `App.js`, envolviendo `NavigationContainer` | `main.jsx`, envolviendo la app y su router |
 | Confirmar eliminación | `Alert.alert()` | `window.confirm()` |
 | Detalle | Se navega con el id y se busca en el Context | `useParams()` y se busca en el Context |
 | Variables de entorno | `.env` con `EXPO_PUBLIC_` | `.env` con `VITE_` |
-| Caché offline de Firestore | En memoria | `persistentLocalCache()` (IndexedDB) |
-| Hosting | Expo Go | Cloudflare Workers |
+| Caché offline de Firestore | En memoria (se pierde al cerrar) | `persistentLocalCache()` en IndexedDB |
+| App sin conexión | Requiere que la app siga abierta | Service Worker + IndexedDB |
+| Publicación | Expo Go | Cloudflare Workers |
+
+## Publicación
+
+| Worker de Cloudflare | Rama que lo publica | Contenido |
+| --- | --- | --- |
+| `expense-tracker-pwa-stp3` | `STP3` (Workers Builds) | Solo archivos estáticos; los gastos van a Firestore |
+| `expense-tracker-pwa` | `STP2` (Workers Builds) | STP2: API con D1 |
+
+La configuración de Firebase entra al build de la PWA mediante las variables de build `VITE_FIREBASE_*` de Workers Builds. Para publicar a mano, desde `pwa/`: `npm run build` y `npx wrangler deploy --config dist/wrangler.json`.
 
 ## Verificación
 
-- `npm test`, `npm run lint`, `npm run typecheck` y `npx expo-doctor` pasan en la raíz.
-- En `pwa/`: `npm test` y `npm run build` pasan. `npm run test:ui` también, con la PWA en `http://127.0.0.1:5173` y sin `.env`. Esa prueba comprueba que el detalle sigue funcionando al recargar `/expenses/:id`.
-- En la PWA se comprobó en Chromium que el switch se conserva al recargar, que las dos claves aparecen en Local Storage y que un JSON dañado no rompe la app.
-- `npx expo export --platform android` arma el bundle con `firebase` y con las variables `EXPO_PUBLIC_` incluidas.
-- Se probó la PWA con una configuración falsa y la red cortada: el primer snapshot sale de IndexedDB, el alta aparece al instante (Optimistic UI) y no se escribe nada en `localStorage`.
-- **Prueba contra Firestore real (PWA, 20/11/2026):** dos contextos de Chromium aislados abrieron la PWA. El gasto creado en uno apareció en el otro sin recargar. Por REST se comprobó que el documento tenía exactamente `title`, `amount` (número), `category`, `notes` (`null`) y `createdAt` (timestamp del servidor). La baja desde el segundo contexto lo borró en el primero y en Firestore. La colección quedó vacía. Es evidencia web, no reemplaza las pruebas en Expo Go.
-- **Si la configuración está mal** (por ejemplo, un `projectId` inexistente) y hay conexión, el SDK reintenta sin emitir ni snapshot ni error, y las pantallas se quedan en "Cargando gastos…". Si pasa eso, revisá las variables y la pestaña Network (`firestore.googleapis.com`).
+- En la raíz pasan `npm test`, `npm run lint`, `npm run typecheck` y `npx expo-doctor`. `npx expo export --platform android` arma el bundle con Firebase.
+- En `pwa/` pasan `npm test` y `npm run build`. `npm run test:ui` pasa con la PWA corriendo en `http://127.0.0.1:5173` sin `.env`. `npm run test:us6` pasa contra la URL publicada.
+- La PWA publicada se probó contra Firestore: un alta en una instancia aparece sin recargar en otra, el documento respeta el modelo y la baja se refleja en las dos.
+- En modo `localStorage` se comprobó que los ajustes se conservan al recargar y que un JSON dañado no rompe la app.
+
+## Limitaciones conocidas
+
+- **Seguridad:** sin Authentication, que es parte del Bonus, cualquiera que tenga la configuración puede leer y borrar gastos.
+- **Configuración incorrecta:** si el `projectId` no existe y hay conexión, el SDK reintenta sin emitir ni snapshot ni error, y las pantallas se quedan en "Cargando gastos…".
+- **Modo oscuro:** el switch guarda su valor, pero todavía no aplica un tema oscuro.
+- **Código de STP2:** `pwa/worker/` y `pwa/migrations/` quedan del STP2. El Worker de STP3 ya no los usa.
