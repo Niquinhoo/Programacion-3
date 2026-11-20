@@ -124,12 +124,13 @@ En otra computadora, copiá `.env.example` a `.env` y completalo con la salida d
    | `expense-tracker-pwa-stp3` | [expense-tracker-pwa-stp3.nicotrib699.workers.dev](https://expense-tracker-pwa-stp3.nicotrib699.workers.dev) | STP3: solo archivos estáticos; los gastos van a Firestore |
    | `expense-tracker-pwa` | [expense-tracker-pwa.nicotrib699.workers.dev](https://expense-tracker-pwa.nicotrib699.workers.dev) | STP2: API con D1; Workers Builds publica la rama `STP2` |
 
-   El 20/11/2026, STP3 se publicó con Wrangler (versión `53853167`) y se probó contra Firestore en su URL. El Worker de STP2 volvió a su última versión (`cbe0abe9`). Para que los pushes a `STP3` se publiquen solos, falta conectar Workers Builds al Worker nuevo, **después de pushear** el `pwa/wrangler.jsonc` que lo nombra:
+   El 20/11/2026, STP3 se publicó con Wrangler (versión `53853167`) y se probó contra Firestore en su URL. El Worker de STP2 volvió a su última versión (`cbe0abe9`). Workers Builds de `expense-tracker-pwa-stp3` quedó conectado así:
    - Repositorio `Niquinhoo/Programacion-3`, rama de producción `STP3` y directorio raíz `pwa`.
    - Build command `npm run build` y deploy command `npx wrangler deploy --config dist/wrangler.json`.
+   - Preview builds desactivados.
    - Las seis variables `VITE_FIREBASE_*` como variables de build.
 
-   Si se conecta antes del push, el build usa el `wrangler.jsonc` viejo, que todavía apunta a `expense-tracker-pwa`.
+   Cada push a `STP3` publica la PWA en su Worker, y cada push a `STP2` publica STP2 en el suyo.
 2. **API key (opcional).** En Google Cloud Console, restringir la API key a los referrers `expense-tracker-pwa.nicotrib699.workers.dev/*` y `localhost`. Ojo: Expo Go no envía referrer. Si se restringe la key, la app móvil necesita otra key sin esa restricción.
 
 ### Decisiones abiertas para revisar
