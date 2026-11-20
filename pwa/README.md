@@ -11,7 +11,7 @@ La PWA se sigue sirviendo desde Cloudflare Workers. El navegador usa el SDK de F
 
 Con el servidor activo, `npm run test:ui` verifica el flujo en modo `localStorage`. Si `.env` existe, la prueba escribe en Firestore: corré `npm run dev` sin `.env` o usá un proyecto de prueba.
 
-URL pública: [expense-tracker-pwa.nicotrib699.workers.dev](https://expense-tracker-pwa.nicotrib699.workers.dev). Hasta que se publique `STP3`, sirve la versión de `STP2` con D1.
+URL pública de STP3: [expense-tracker-pwa-stp3.nicotrib699.workers.dev](https://expense-tracker-pwa-stp3.nicotrib699.workers.dev). Es un Worker propio que solo sirve archivos estáticos (`pwa/wrangler.jsonc`), así que STP2 sigue online, con D1, en [expense-tracker-pwa.nicotrib699.workers.dev](https://expense-tracker-pwa.nicotrib699.workers.dev). Para publicar a mano: `npm run build` y `npx wrangler deploy --config dist/wrangler.json`.
 
 ## Referencia de STP2
 
