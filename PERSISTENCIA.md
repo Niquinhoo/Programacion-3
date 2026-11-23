@@ -10,6 +10,7 @@ La rama `STP3` tiene la app Expo en la raíz y la PWA en `pwa/`. Las dos compart
 | PWA de STP2 (sigue online, con D1) | [expense-tracker-pwa.nicotrib699.workers.dev](https://expense-tracker-pwa.nicotrib699.workers.dev) |
 | Proyecto de Firebase | `expensetracker-prog3`, Firestore en `southamerica-east1`, colección `expenses` |
 | Capturas de la US 6 | [`docs/evidence/stp3/`](docs/evidence/stp3/) |
+| Video de la US 6 (PWA) | [Demostración de sincronización sin conexión (MP4)](docs/evidence/stp3/pwa-sincronizacion-offline.mp4) |
 | Prueba automática de la US 6 (PWA) | [`pwa/checks/us6-offline.mjs`](pwa/checks/us6-offline.mjs) |
 
 ### Ejecutar las apps con Firestore
@@ -62,7 +63,7 @@ Sin `.env`, las dos apps funcionan igual, pero guardan los gastos solo en el dis
 | US 3 — AsyncStorage | Hecha; falta la prueba de cierre en Expo Go | — |
 | US 4 — localStorage | — | Hecha y verificada |
 | US 5 — Cloud Firestore | Hecha; falta verificarla en Expo Go | Hecha, publicada y verificada contra Firestore |
-| US 6 — Pruebas sin conexión | Pendiente: requiere el teléfono (guía más abajo) | Hecha, con capturas |
+| US 6 — Pruebas sin conexión | Pendiente en Expo Go en un teléfono | Hecha, con capturas y video |
 
 ## 1. Qué se guarda en cada lugar (arquitectura por capas)
 
@@ -153,9 +154,11 @@ npm run test:us6
 
 Las capturas no muestran un indicador de "sin conexión", porque la interfaz no tiene uno. El estado de la red lo controla el script, y en cada paso comprueba en Firestore que el gasto todavía no llegó (pruebas 1 y 3) o que ya llegó (pruebas 2 y 3). Son capturas de Chromium en computadora, no de un teléfono.
 
-### React Native (pendiente, en el teléfono)
+**Video de la PWA publicada.** Dos sesiones independientes de Chromium, una con móvil emulado y otra de escritorio, muestran los cuatro escenarios de la US 6. Se ve el alta sin conexión, la sincronización con Firestore al reconectar, la recuperación de un gasto pendiente tras cerrar y reabrir el navegador y el arranque sin conexión con los gastos guardados. [Ver o descargar el video (39 s, MP4)](docs/evidence/stp3/pwa-sincronizacion-offline.mp4)
 
-Estas pruebas requieren Expo Go en un teléfono. No se reemplazan con la versión web de Expo.
+### React Native (pendiente en Expo Go)
+
+En un teléfono queda pendiente verificar que los gastos locales de la US 3 se conservan al cerrar y reabrir Expo Go sin configurar Firebase, y completar los cuatro escenarios de la US 6 con Firestore.
 
 1. Con conexión, abrir la app con `npx expo start --clear` y el `.env` cargado. Esperar a que carguen los gastos.
 2. **Prueba 1:** activar el modo avión, crear un gasto y comprobar que aparece en el listado. Captura.
@@ -167,7 +170,7 @@ Guardar las capturas en `docs/evidence/stp3/` con el prefijo `expo-us6-` y compl
 
 **Por qué la prueba 3 debería dar distinto.** En la PWA, la escritura pendiente queda guardada en IndexedDB, que sobrevive al cierre. Al reabrir con conexión, el SDK la envía. En React Native no hay IndexedDB, así que `getFirestore()` usa una caché en memoria: la escritura pendiente vive solo en la memoria del proceso. Al cerrar la app desde el selector, el proceso termina y el gasto se pierde antes de llegar al servidor. Por la misma razón, en la prueba 4 la app móvil abierta en modo avión no tiene datos que mostrar, mientras que la PWA los lee de IndexedDB.
 
-Faltan también el video o GIF con las dos apps abiertas a la vez, mostrando un gasto creado en una que aparece en la otra.
+Queda pendiente grabar un video o GIF que muestre un gasto creado en Expo Go y su aparición en la PWA.
 
 ## 5. Comparación entre versiones
 
