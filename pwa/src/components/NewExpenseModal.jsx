@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react';
 import { categories } from '../data/categories.js';
 import { useExpenses } from '../context/ExpensesContext.jsx';
+import useVibration from '../hooks/useVibration.js';
 import { validateExpense } from '../utils/expense.js';
 import ExpenseSheet from './ExpenseSheet.jsx';
 import Icon from './Icon.jsx';
 
 export default function NewExpenseModal({ onClose }) {
   const { addExpense } = useExpenses();
+  const { confirmSaved } = useVibration();
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState(categories[0]);
@@ -21,6 +23,7 @@ export default function NewExpenseModal({ onClose }) {
     if (error) { setMessage(error); return; }
     submitting.current = true;
     addExpense(expense);
+    confirmSaved();
     close();
   }
   return <ExpenseSheet title="Nuevo gasto" onClose={onClose} headerAction={<button type="button" className="icon-button note-toggle" aria-label="Notas opcionales" aria-expanded={showNotes} onClick={() => setShowNotes(!showNotes)}><Icon name="receipt-outline" size={20} /></button>}>{(close) => <>

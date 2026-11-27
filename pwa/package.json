@@ -10,7 +10,8 @@
     "test": "node --test",
     "test:ui": "node checks/stp1-parity.mjs",
     "test:offline": "node checks/offline.mjs",
-    "test:us6": "node checks/us6-offline.mjs"
+    "test:us6": "node checks/us6-offline.mjs",
+    "test:vibration": "node checks/vibration.mjs"
   },
   "dependencies": {
     "firebase": "^13.4.0",

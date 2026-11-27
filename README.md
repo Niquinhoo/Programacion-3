@@ -7,6 +7,7 @@ Repositorio con las dos implementaciones de ExpenseTracker:
 | STP1 | `STP1` | Expo / React Native en la raíz, con datos de ejemplo | `npm install` y `npm start`, abrir con Expo Go compatible con SDK 57 |
 | STP2 | `STP2` | React / Vite PWA en `pwa/`, con D1 | [PWA publicada](https://expense-tracker-pwa.nicotrib699.workers.dev) |
 | STP3 | `STP3` | Expo en la raíz y PWA en `pwa/`, con persistencia y Firestore | [Guía de persistencia](PERSISTENCIA.md) y [PWA publicada](https://expense-tracker-pwa-stp3.nicotrib699.workers.dev) |
+| STP4 | `STP4` | PWA con vibración; cámara y comprobantes pendientes (en desarrollo) | [Dispositivos](DISPOSITIVOS.md), [consigna](docs/requerimientos-sprint-4.md) y [PWA publicada](https://expense-tracker-pwa-stp4.nicotrib699.workers.dev) |
 
 ## Progreso de STP3 sobre STP2
 

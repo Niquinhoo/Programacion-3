@@ -1,5 +1,18 @@
 # ExpenseTracker PWA
 
+## STP4 — Dispositivos (en desarrollo)
+
+La rama `STP4` agrega la vibración al guardar y al eliminar un gasto, con un interruptor en Ajustes. La cámara y los comprobantes siguen pendientes. [Documentación del sensor y cómo probarlo en un teléfono](../DISPOSITIVOS.md) · [consigna](../docs/requerimientos-sprint-4.md).
+
+URL pública de STP4: [expense-tracker-pwa-stp4.nicotrib699.workers.dev](https://expense-tracker-pwa-stp4.nicotrib699.workers.dev). Usa la misma colección de Firestore que STP3 y es de acceso público: no cargues datos reales.
+
+Se publica a mano desde `pwa/`, con las variables `VITE_FIREBASE_*` en `.env` o en el entorno; sin ellas la versión publicada guarda solo en el dispositivo. Este Worker no tiene Workers Builds configurado, así que un push no lo actualiza.
+
+```sh
+npm run build
+npx wrangler deploy --config dist/wrangler.json
+```
+
 ## STP3 — Firestore
 
 En `STP3`, ejecutá `npm install` y `npm run dev` desde `pwa/`. La [guía de persistencia](../PERSISTENCIA.md) explica la arquitectura y el [informe de STP3](../docs/informe-sprint-3.md) reúne el progreso sobre STP2 y lo que falta para la entrega.
@@ -11,7 +24,7 @@ La PWA se sigue sirviendo desde Cloudflare Workers. El navegador usa el SDK de F
 
 Con el servidor activo, `npm run test:ui` verifica el flujo en modo `localStorage`. Si `.env` existe, la prueba escribe en Firestore: corré `npm run dev` sin `.env` o usá un proyecto de prueba. `npm run test:offline` está desactualizada y hoy falla ([causa](../docs/informe-sprint-3.md#comprobaciones-del-27-de-noviembre)).
 
-URL pública de STP3: [expense-tracker-pwa-stp3.nicotrib699.workers.dev](https://expense-tracker-pwa-stp3.nicotrib699.workers.dev). Es un Worker propio que solo sirve archivos estáticos (`pwa/wrangler.jsonc`), así que STP2 sigue online, con D1, en [expense-tracker-pwa.nicotrib699.workers.dev](https://expense-tracker-pwa.nicotrib699.workers.dev). Para publicar a mano: `npm run build` y `npx wrangler deploy --config dist/wrangler.json`.
+URL pública de STP3: [expense-tracker-pwa-stp3.nicotrib699.workers.dev](https://expense-tracker-pwa-stp3.nicotrib699.workers.dev). Es un Worker propio que solo sirve archivos estáticos (`pwa/wrangler.jsonc`), así que STP2 sigue online, con D1, en [expense-tracker-pwa.nicotrib699.workers.dev](https://expense-tracker-pwa.nicotrib699.workers.dev). Para publicar STP3 a mano, desde la rama `STP3`: `npm run build` y `npx wrangler deploy --config dist/wrangler.json`.
 
 ## Referencia de STP2
 

@@ -1,8 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // STP3 se publica en un Worker propio para que STP2 siga online en expense-tracker-pwa.
+  // STP4 se publica en un Worker propio: STP3 sigue en expense-tracker-pwa-stp3 y STP2 en expense-tracker-pwa.
   // Solo sirve archivos estáticos: los gastos viven en Firestore y no se usa la API con D1 de STP2.
-  "name": "expense-tracker-pwa-stp3",
+  "name": "expense-tracker-pwa-stp4",
   "account_id": "6d93a005ece548efa7de48c051ace6fb",
   "compatibility_date": "2026-10-26",
   "workers_dev": true,

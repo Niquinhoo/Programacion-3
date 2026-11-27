@@ -2,6 +2,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import CategoryBadge from '../components/CategoryBadge.jsx';
 import ExpenseSheet from '../components/ExpenseSheet.jsx';
 import { useExpenses } from '../context/ExpensesContext.jsx';
+import useVibration from '../hooks/useVibration.js';
 import { formatAmount, formatDate } from '../utils/expense.js';
 
 // Permite cortar montos largos solo después de los separadores de miles.
@@ -10,6 +11,7 @@ const breakableAmount = (text) => text.split('.').flatMap((part, index, parts) =
 export default function ExpenseDetailScreen() {
   const { id } = useParams();
   const { expenses, isLoaded, removeExpense } = useExpenses();
+  const { confirmRemoved } = useVibration();
   const location = useLocation();
   const navigate = useNavigate();
   const expense = expenses.find((item) => item.id === id);
@@ -22,6 +24,7 @@ export default function ExpenseDetailScreen() {
   function confirmRemoval() {
     if (!window.confirm('¿Querés eliminar este gasto?')) return;
     removeExpense(id);
+    confirmRemoved();
     if (location.state?.backgroundPath === '/expenses' && window.history.state?.idx > 0) navigate(-1);
     else navigate('/expenses', { replace: true });
   }

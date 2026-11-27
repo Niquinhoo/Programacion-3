@@ -199,7 +199,7 @@ Queda pendiente grabar un video o GIF que muestre un gasto creado en Expo Go y s
 | `expense-tracker-pwa-stp3` | `STP3` (Workers Builds) | Solo archivos estáticos; los gastos van a Firestore |
 | `expense-tracker-pwa` | `STP2` (Workers Builds) | STP2: API con D1 |
 
-La configuración de Firebase entra al build de la PWA mediante las variables de build `VITE_FIREBASE_*` de Workers Builds. Para publicar a mano, desde `pwa/`: `npm run build` y `npx wrangler deploy --config dist/wrangler.json`.
+La configuración de Firebase entra al build de la PWA mediante las variables de build `VITE_FIREBASE_*` de Workers Builds. Para publicar a mano, desde la rama `STP3` y en `pwa/`: `npm run build` y `npx wrangler deploy --config dist/wrangler.json`.
 
 ## Verificación
 

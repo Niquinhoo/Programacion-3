@@ -4,7 +4,7 @@ import { db, EXPENSES_COLLECTION, toExpense } from '../services/firebase.js';
 
 // Mismas claves que en React Native.
 export const STORAGE_KEYS = { expenses: '@expensetracker/expenses', settings: '@expensetracker/settings' };
-const DEFAULT_SETTINGS = { notifications: true, darkMode: false };
+const DEFAULT_SETTINGS = { notifications: true, darkMode: false, vibration: true };
 
 const ExpensesContext = createContext(null);
 
