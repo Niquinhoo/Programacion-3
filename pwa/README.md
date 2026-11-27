@@ -2,18 +2,20 @@
 
 ## STP3 — Firestore
 
-En `STP3`, ejecutá `npm install` y `npm run dev` desde `pwa/`. La [guía de persistencia](../PERSISTENCIA.md) explica la arquitectura y lo que falta para la entrega.
+En `STP3`, ejecutá `npm install` y `npm run dev` desde `pwa/`. La [guía de persistencia](../PERSISTENCIA.md) explica la arquitectura y el [informe de STP3](../docs/informe-sprint-3.md) reúne el progreso sobre STP2 y lo que falta para la entrega.
 
 - **Sin `.env`:** los gastos y los ajustes se guardan en `localStorage` (US 4). Sirve para desarrollar sin Firebase.
 - **Con `.env`:** copiá `.env.example` a `.env` y completá las variables `VITE_FIREBASE_*` con los datos de la app web de Firebase. Los gastos pasan a la colección `expenses` de Firestore, con caché persistente en IndexedDB. Los ajustes siguen en `localStorage`.
 
 La PWA se sigue sirviendo desde Cloudflare Workers. El navegador usa el SDK de Firebase para hablar directo con Firestore; el Worker no hace de intermediario, porque así se perderían `onSnapshot()` y la caché offline. Vite incrusta las variables `VITE_` al compilar, así que tienen que existir en el entorno donde se ejecuta `npm run build`: en tu `.env` si publicás con Wrangler desde tu máquina, o en las variables de build de Workers Builds si el deploy lo hace Cloudflare desde git.
 
-Con el servidor activo, `npm run test:ui` verifica el flujo en modo `localStorage`. Si `.env` existe, la prueba escribe en Firestore: corré `npm run dev` sin `.env` o usá un proyecto de prueba.
+Con el servidor activo, `npm run test:ui` verifica el flujo en modo `localStorage`. Si `.env` existe, la prueba escribe en Firestore: corré `npm run dev` sin `.env` o usá un proyecto de prueba. `npm run test:offline` está desactualizada y hoy falla ([causa](../docs/informe-sprint-3.md#comprobaciones-del-27-de-noviembre)).
 
 URL pública de STP3: [expense-tracker-pwa-stp3.nicotrib699.workers.dev](https://expense-tracker-pwa-stp3.nicotrib699.workers.dev). Es un Worker propio que solo sirve archivos estáticos (`pwa/wrangler.jsonc`), así que STP2 sigue online, con D1, en [expense-tracker-pwa.nicotrib699.workers.dev](https://expense-tracker-pwa.nicotrib699.workers.dev). Para publicar a mano: `npm run build` y `npx wrangler deploy --config dist/wrangler.json`.
 
 ## Referencia de STP2
+
+Desde esta sección hasta el final se describe la versión de la rama `STP2`: sus comandos, API, comportamiento offline y comprobaciones no aplican a la PWA de STP3.
 
 Aplicación React + Vite servida por un Cloudflare Worker. El Worker entrega la SPA y expone una API same-origin; los gastos viven en D1 (SQLite). Desde el 9/11/2026 la demostración es pública, sin Cloudflare Access, **solo mientras la cátedra corrige STP2**: Access únicamente admitía miembros de la cuenta Cloudflare del alumno. Cualquier visitante puede leer y crear gastos, por lo que no deben cargarse datos personales ni financieros reales. El [análisis de riesgo](../docs/despliegue-cloudflare-sprint-2.md#riesgo-de-la-apertura-y-por-qué-se-acepta) explica qué queda expuesto, por qué se acepta y cuándo se vuelve a activar Access.
 

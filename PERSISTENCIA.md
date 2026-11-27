@@ -2,6 +2,8 @@
 
 La rama `STP3` tiene la app Expo en la raíz y la PWA en `pwa/`. Las dos comparten el modelo de datos, la colección de Firestore y el comportamiento. [Consigna de la cátedra](https://programacion3.notion.site/ExpenseTracker-Sprint-3-41a28c25041380349619f419429b2ead)
 
+Qué avanzó respecto del sprint anterior: [informe de STP3](docs/informe-sprint-3.md).
+
 ## Guía rápida para la revisión
 
 | Qué | Dónde |
@@ -203,6 +205,8 @@ La configuración de Firebase entra al build de la PWA mediante las variables de
 
 - El 27/11/2026, con Expo `57.0.34`, pasaron `npm test`, `npm run lint`, `npm run typecheck` y `npx expo-doctor` (21/21). Metro sirvió los bundles de Android e iOS en modo local y con Firebase.
 - En `pwa/` pasan `npm test` y `npm run build`. `npm run test:ui` pasa con la PWA corriendo en `http://127.0.0.1:5173` sin `.env`. `npm run test:us6` pasa contra la URL publicada.
+- `npm run test:offline` falla porque todavía espera que un alta se pierda al recargar. El [informe de STP3](docs/informe-sprint-3.md#comprobaciones-del-27-de-noviembre) explica la causa.
+- Después de cambiar desde `STP2`, ejecutá `npm ci` en la raíz y en `pwa/` antes de validar.
 - La PWA publicada se probó contra Firestore: un alta en una instancia aparece sin recargar en otra, el documento respeta el modelo y la baja se refleja en las dos.
 
 ## Limitaciones conocidas
@@ -210,4 +214,5 @@ La configuración de Firebase entra al build de la PWA mediante las variables de
 - **Seguridad:** sin Authentication, que es parte del Bonus, cualquiera que tenga la configuración puede leer y borrar gastos.
 - **Configuración incorrecta:** si el `projectId` no existe y hay conexión, el SDK reintenta sin emitir ni snapshot ni error, y las pantallas se quedan en "Cargando gastos…".
 - **Modo oscuro:** el switch guarda su valor, pero todavía no aplica un tema oscuro.
+- **Notas:** solo la PWA permite cargarlas y las muestra en el detalle.
 - **Código de STP2:** `pwa/worker/` y `pwa/migrations/` quedan del STP2. El Worker de STP3 ya no los usa.
