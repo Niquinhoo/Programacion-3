@@ -420,9 +420,12 @@ reemplaza la tabla de pruebas propias que pide la US 5.
   27/11/2026 sin reemplazar STP3.
 - [ ] La consigna menciona Vercel o Netlify; el proyecto publica en Cloudflare.
   Confirmar con la cátedra que las variables de Workers Builds son equivalentes.
-- [ ] [`firestore.rules`](../firestore.rules) no admite `receiptUrl`: actualizarlo
-  antes de publicar esas reglas. Las [reglas de prueba](../firestore.test.rules)
-  vencen el 20/12/2026.
+- [x] [`firestore.rules`](../firestore.rules) admite `receiptUrl` como campo opcional
+  (`null` o una URL de Cloudinary de hasta 500 caracteres). Está hecho en el repo, pero
+  las reglas **no se publicaron**: falta el `firebase deploy`. Las
+  [reglas de prueba](../firestore.test.rules) vencen el 20/12/2026.
+- [x] `toExpense()` y `addExpense()` leen y guardan `receiptUrl`, en `null` si el gasto
+  no tiene comprobante. Los gastos anteriores se leen como `null`.
 - [ ] Las apps usan la categoría `"Alimentos"` y el ejemplo de la consigna dice
   `"Alimentación"`.
 - [ ] [`AGENTS.md`](../AGENTS.md) conserva reglas del Sprint 1, como no usar Context,

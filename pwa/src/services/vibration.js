@@ -11,7 +11,13 @@ export const VIBRATIONS = [
   { id: 'warning', label: 'Advertencia', pattern: [200], use: 'Tocar «Eliminar gasto»' },
   { id: 'saved', label: 'Guardado', pattern: [100], use: 'Gasto guardado' },
   { id: 'removed', label: 'Eliminado', pattern: [80, 80, 80], use: 'Gasto eliminado' },
-  { id: 'error', label: 'Error', pattern: [60, 40, 60, 40, 60], use: 'Formulario con datos inválidos' },
+  { id: 'error', label: 'Error', pattern: [60, 40, 60, 40, 60], use: 'Formulario con datos inválidos o comprobante sin subir' },
+  // Escáner de tickets: pulsos cortos para no distraer mientras se apunta la cámara.
+  { id: 'framed', label: 'Encuadre listo', pattern: [12, 30, 12], use: 'El ticket quedó bien encuadrado y nítido' },
+  { id: 'capture', label: 'Disparo', pattern: [15], use: 'Se tomó la foto del ticket' },
+  { id: 'scanned', label: 'Ticket leído', pattern: [30, 60, 30], use: 'El OCR completó el gasto' },
+  { id: 'review', label: 'Revisar', pattern: [70, 50, 25], use: 'El OCR leyó el ticket con dudas: hay que revisar' },
+  { id: 'scanFailed', label: 'Lectura fallida', pattern: [90, 50, 90], use: 'Foto rechazada o ticket ilegible' },
   // Solo para explorar en el laboratorio.
   { id: 'minimum', label: 'Mínima', pattern: [10], use: 'Buscar el pulso más corto que se siente' },
   { id: 'long', label: 'Larga', pattern: [500], use: 'Un pulso sostenido' },

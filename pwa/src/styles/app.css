@@ -183,3 +183,16 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .lab-custom .button:disabled, .lab-list .button:disabled, .lab-custom .text-button:disabled { cursor: not-allowed; opacity: .4; }
 .lab-status { position: sticky; bottom: 0; flex-shrink: 0; padding: 10px 14px; border-radius: 12px; background: #EEF4FC; font-size: 12px; }
 .lab-status:empty { padding: 0; }
+/* Comprobantes (US 4) */
+.expense-mark.has-receipt { overflow: hidden; background: #EEF4FC; }
+.expense-mark.has-receipt img { width: 100%; height: 100%; object-fit: cover; }
+.receipt-thumb { display: block; width: 100%; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: #EEF4FC; }
+.receipt-thumb:active { opacity: .85; }
+.receipt-thumb img { display: block; width: 100%; max-height: 320px; object-fit: contain; }
+.receipt-fallback { padding: 14px; border-radius: 14px; background: #EEF4FC; color: var(--muted); font-size: 13px; line-height: 20px; }
+.receipt-viewer { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: calc(var(--safe-top) + 64px) 16px calc(var(--safe-bottom) + 16px); border: 0; background: transparent; }
+.receipt-viewer[open] { display: grid; place-items: center; }
+.receipt-viewer::backdrop { background: #101D38E0; }
+.receipt-viewer img { display: block; max-width: 100%; max-height: 100%; border-radius: 14px; background: #FFF; object-fit: contain; }
+.receipt-viewer .receipt-fallback { max-width: 320px; background: #FFF; color: #10112F; }
+.receipt-close { position: absolute; top: calc(var(--safe-top) + 12px); right: calc(var(--safe-right) + 12px); background: #FFF; border-radius: 22px; box-shadow: 0 5px 12px #10112F33; }

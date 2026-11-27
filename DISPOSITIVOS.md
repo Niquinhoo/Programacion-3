@@ -6,7 +6,83 @@ Proyecto elegido: **PWA** (`pwa/`) · Sensor: **Vibraciones** ·
 
 ## Cámara y comprobantes
 
-Pendiente (US 2 a 4). Todavía no hay cámara, Cloudinary ni `receiptUrl`.
+**Estado:** la captura, la lectura del ticket, la subida, la optimización y `receiptUrl` están integradas en el alta. Faltan las credenciales de Cloudinary y las pruebas en un teléfono. Las pruebas automáticas (`npm test`) cubren el servicio de Cloudinary, `getReceiptThumbnail()`, `fitWidth()`, `isImageFile()`, el control de calidad de la foto y el parser del ticket. La interfaz se probó en el navegador de la computadora con una cámara simulada (un `<canvas>` que dibuja un ticket); eso **no** reemplaza la prueba en un teléfono.
+
+### Cámara
+
+El alta ofrece **Escanear ticket** y **Galería**:
+
+- **Cámara guiada con `getUserMedia()`** ([`ReceiptCapture.jsx`](pwa/src/components/ReceiptCapture.jsx), [`useCamera.js`](pwa/src/hooks/useCamera.js)). Se eligió controlar la captura, y no solo pedir una foto, porque el objetivo es leer el ticket con OCR: la app **obliga** a sacar una foto que sirva. Muestra un recuadro con forma de ticket y analiza el video cada 200 ms ([`imageQuality.js`](pwa/src/utils/imageQuality.js)): luz, reflejos, contraste, presencia de texto, movimiento y nitidez (varianza del laplaciano). El disparador queda deshabilitado hasta que todo está bien. Cuando el encuadre se mantiene bien durante 0,9 s, la foto se toma sola. Si la foto final no pasa el control, se rechaza con el motivo. Hay linterna si el teléfono la ofrece.
+- **Cámara del sistema** con `<input type="file" accept="image/*" capture="environment">`, como alternativa si `getUserMedia()` falla o se bloquea.
+- **Galería** con el mismo `input` sin `capture`. Como no pasa por el recuadro, se mide la calidad después: si es mala, los datos leídos quedan marcados para revisar.
+- Vista previa con `URL.createObjectURL()`, liberada con `URL.revokeObjectURL()`, y opciones para volver a tomar o quitar la foto. La foto es opcional.
+
+Los umbrales de calidad (`QUALITY_THRESHOLDS`) son iniciales y hay que **calibrarlos con fotos reales** en el teléfono.
+
+### Permisos
+
+- Se piden *just-in-time*: recién al tocar «Escanear ticket», nunca al abrir la app.
+- Antes del diálogo del navegador se muestra una pantalla propia (*Pre-Permission Dialog*) que explica para qué se usa la cámara y da consejos para la foto. Se saltea si el permiso ya estaba concedido (`navigator.permissions.query`).
+- Si se rechaza o se bloquea, la app explica cómo habilitarla desde el candado de la barra de direcciones y ofrece la cámara del sistema, la galería o cargar a mano. Sin HTTPS o sin cámara ofrece la galería.
+- Pendiente: capturas del diálogo propio, del diálogo del navegador y de la pantalla de rechazo en el teléfono.
+
+### Lectura del ticket (OCR, fuera de la consigna)
+
+La consigna deja el OCR fuera del alcance; es un agregado del equipo. Se usa **Tesseract.js** con el modelo en **español** ([`ocr.js`](pwa/src/services/ocr.js)):
+
+- La librería y el modelo se cargan recién al abrir el escáner. La primera vez se descargan varios MB desde jsDelivr y Tesseract los guarda en IndexedDB. Sin conexión, el OCR funciona solo si el modelo ya se había descargado antes.
+- Antes de leer, la foto pasa a escala de grises a unos 1400 px de ancho y por un umbral adaptativo (Bradley), que corrige sombras y luz despareja.
+- [`receipt.js`](pwa/src/utils/receipt.js) interpreta el texto: el total (la última línea «TOTAL», sin contar subtotal, IVA ni vuelto), el comercio (la primera línea con texto que no es un dato fiscal ni un precio), la fecha (va a las notas) y la categoría por palabras clave (YPF → Transporte, Carrefour → Alimentos, Edesur → Servicios).
+- Resultado: **ok** completa los campos; **revisar** los completa y marca en ámbar los dudosos (total supuesto, sin comercio, baja confianza o foto mala); **falló** no encuentra el total y el comprobante queda adjunto para cargar a mano. La persona siempre confirma antes de guardar.
+
+### Animaciones y vibraciones del escáner
+
+[`StatusBurst.jsx`](pwa/src/components/StatusBurst.jsx) dibuja el estado: un círculo que gira mientras lee, un tilde con onda (éxito), una cruz que tiembla (error) y un signo de exclamación que se balancea (revisar). Los campos completados destellan en azul, el recuadro de la cámara se vuelve azul y se cierra un poco cuando el encuadre está listo, el disparador se llena mientras se mantiene el encuadre y hay un destello al tomar la foto. Todo se anula con `prefers-reduced-motion`. Las vibraciones nuevas están en la [tabla del sensor](#qué-se-eligió-y-para-qué).
+
+### Optimización
+
+[`optimizeImage()`](pwa/src/services/image.js) redimensiona con `<canvas>` y exporta con `toBlob()`:
+
+- Ancho máximo de 1200 px, con la proporción original. Una foto más chica no se agranda (`fitWidth()`).
+- JPEG con calidad 0,6, sobre fondo blanco, porque JPEG no tiene transparencia.
+- Peso antes y después: pendiente de medir en el teléfono.
+
+### Subida a Cloudinary y gasto
+
+[`cloudinary.js`](pwa/src/services/cloudinary.js) es el único archivo que habla con Cloudinary:
+
+- `uploadReceipt(blob)` arma un `FormData` con el archivo (`receipt.jpg`) y el preset `expense-tracker`, en modo *unsigned*. Hace `POST` a `https://api.cloudinary.com/v1_1/<cloud>/image/upload` y devuelve `secure_url`.
+- El Cloud Name y el preset salen de `VITE_CLOUDINARY_CLOUD_NAME` y `VITE_CLOUDINARY_UPLOAD_PRESET` ([`.env.example`](pwa/.env.example)). La PWA no usa la API Key ni el API Secret.
+- `secure_url` se guarda como `receiptUrl` en el documento del gasto, junto con el resto de los campos. Firestore recibe solo la URL, nunca la imagen ni base64.
+- Un gasto sin comprobante guarda `receiptUrl: null`. Los gastos anteriores no tienen el campo y se tratan igual.
+- `getReceiptThumbnail(url, ancho)` agrega `w_<ancho>,q_auto,f_auto` después de `/upload/`: 200 px en el listado y 800 px en el detalle. El visor a pantalla completa abre la versión guardada, optimizada a 1200 px de ancho como máximo.
+- [`firestore.rules`](firestore.rules) admite `receiptUrl` como campo opcional: `null` o una URL que empiece con `https://res.cloudinary.com/`, de hasta 500 caracteres. Está en el repositorio, pero las reglas **no se publicaron**.
+
+### Sin conexión
+
+La subida necesita conexión y no hay caché local: un gasto con comprobante no se puede subir sin ella. Cada caso falla con un código distinto:
+
+| Situación | `code` | Qué pasa |
+| --- | --- | --- |
+| `navigator.onLine` es `false` | `offline` | No se intenta la subida: falla al instante |
+| El navegador tiene conexión, pero el envío falla | `network` | Falla con un mensaje |
+| Cloudinary no responde en 30 s | `timeout` | Se corta la petición y falla con un mensaje |
+| Cloudinary rechaza la subida (preset, tamaño) | `http` | Falla con el mensaje de Cloudinary |
+
+Así, guardar un gasto con comprobante sin conexión no deja la pantalla colgada. Mientras sube, el botón muestra «Subiendo comprobante…» y queda deshabilitado. Si falla, el alta muestra el motivo, vibra con «Error» y ofrece **Reintentar** o **Guardar sin comprobante**. Si la app se compiló sin las variables de Cloudinary, la tarjeta del comprobante avisa que la foto solo se usa para leer el ticket, y el gasto se guarda con `receiptUrl: null`. Pendiente: confirmarlo en el teléfono.
+
+### Capturas y pruebas pendientes
+
+- [ ] Pendiente: captura de «Escanear ticket» y «Galería» en el alta, y de la cámara con el recuadro guía.
+- [ ] Pendiente: medir el peso antes y después de optimizar (la tarjeta del comprobante lo muestra, p. ej. «45 KB → 23 KB»).
+- [ ] Pendiente: calibrar `QUALITY_THRESHOLDS` y medir cuántos tickets reales lee bien el OCR.
+- [ ] Pendiente: captura de la vista previa, con volver a tomar y quitar la foto.
+- [ ] Pendiente: captura del listado con la miniatura.
+- [ ] Pendiente: captura del detalle y del visor a pantalla completa.
+- [ ] Pendiente: prueba en Android con Chrome, con la PWA publicada por HTTPS.
+- [ ] Pendiente: prueba en iPhone con Safari.
+- [ ] Pendiente: prueba sin conexión del alta con un comprobante.
+- [ ] Pendiente: video corto del flujo: foto, gasto guardado y comprobante en el detalle.
 
 ## Sensor
 
@@ -29,6 +105,12 @@ gasto, sin tener que leer la pantalla.
 | Gasto guardado | Guardado | `[100]` |
 | Gasto eliminado | Eliminado | `[80, 80, 80]` |
 | Guardar con datos inválidos | Error | `[60, 40, 60, 40, 60]` |
+| Fallar la subida del comprobante | Error | `[60, 40, 60, 40, 60]` |
+| El ticket quedó bien encuadrado y nítido | Encuadre listo | `[12, 30, 12]` |
+| Se tomó la foto del ticket | Disparo | `[15]` |
+| El OCR completó el gasto | Ticket leído | `[30, 60, 30]` |
+| El OCR leyó con dudas | Revisar | `[70, 50, 25]` |
+| Foto rechazada o ticket ilegible | Lectura fallida | `[90, 50, 90]` |
 | Activar «Vibración» en Ajustes | Guardado, como prueba | `[100]` |
 
 Los patrones se leen como vibrar, pausa, vibrar. No vibra al abrir la app, al tocar
@@ -50,7 +132,7 @@ variaciones salen del largo y del ritmo.
 
 **Ajustes → Probar vibraciones** reproduce cada patrón, dibuja su ritmo y permite
 escribir uno propio (hasta 20 tiempos de 0 a 2000 ms, límites de la app) o detenerlo.
-Además de las nueve en uso incluye:
+Además de las catorce en uso incluye:
 
 | Variación | Patrón (ms) | Qué se quiere averiguar |
 | --- | --- | --- |

@@ -1,0 +1,62 @@
+// Optimización de la foto antes de subirla: ancho máximo, JPEG liviano y sin agrandar.
+// Usa <canvas> y toBlob() del navegador, sin librerías.
+
+function failure(code, message, extra = {}) {
+  return Object.assign(new Error(message), { code }, extra);
+}
+
+export function isImageFile(file) {
+  return typeof file?.type === 'string' && file.type.startsWith('image/');
+}
+
+// Tamaño final: nunca agranda una imagen más chica que maxWidth y mantiene la proporción.
+export function fitWidth(width, height, maxWidth) {
+  if (width <= maxWidth) return { width, height };
+  return { width: maxWidth, height: Math.max(1, Math.round((height * maxWidth) / width)) };
+}
+
+// Decodifica con createImageBitmap y, si el navegador no puede, con un <img> temporal.
+async function decode(blob) {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+      return { source: bitmap, width: bitmap.width, height: bitmap.height, release: () => bitmap.close() };
+    } catch {
+      // Algunos formatos solo los decodifica el elemento <img>.
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.src = url;
+  try {
+    await img.decode();
+    return { source: img, width: img.naturalWidth, height: img.naturalHeight, release: () => URL.revokeObjectURL(url) };
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    throw failure('decode', 'No se pudo leer la imagen. Probá con otra foto.', { cause: error });
+  }
+}
+
+// Redimensiona solo si hace falta y exporta JPEG. Devuelve el blob y los pesos antes y después.
+export async function optimizeImage(fileOrBlob, { maxWidth = 1200, quality = 0.6 } = {}) {
+  const decoded = await decode(fileOrBlob);
+  try {
+    const { width, height } = fitWidth(decoded.width, decoded.height, maxWidth);
+    if (!width || !height) throw failure('decode', 'La imagen no tiene un tamaño válido.');
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) throw failure('encode', 'No se pudo preparar la imagen para comprimirla.');
+    context.imageSmoothingQuality = 'high';
+    // JPEG no tiene transparencia: el fondo queda blanco en lugar de negro.
+    context.fillStyle = '#FFF';
+    context.fillRect(0, 0, width, height);
+    context.drawImage(decoded.source, 0, 0, width, height);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+    if (!blob) throw failure('encode', 'No se pudo comprimir la imagen.');
+    return { blob, width, height, originalBytes: fileOrBlob.size, optimizedBytes: blob.size };
+  } finally {
+    decoded.release();
+  }
+}

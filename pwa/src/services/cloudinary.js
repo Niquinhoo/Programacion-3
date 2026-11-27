@@ -1,0 +1,79 @@
+// Único punto de la app que habla con Cloudinary. Sube con un preset unsigned:
+// la PWA nunca usa la API Key ni el API Secret, que son privados.
+
+const UPLOAD_ENDPOINT = 'https://api.cloudinary.com/v1_1';
+const DELIVERY_PREFIX = 'https://res.cloudinary.com/';
+const UPLOAD_TIMEOUT_MS = 30000;
+
+// Vite incrusta las variables VITE_ al compilar. Node (los tests) no tiene import.meta.env: por eso hay un valor de respaldo.
+export function readCloudinaryConfig(env = import.meta.env ?? {}) {
+  return {
+    cloudName: (env.VITE_CLOUDINARY_CLOUD_NAME ?? '').trim(),
+    uploadPreset: (env.VITE_CLOUDINARY_UPLOAD_PRESET ?? '').trim(),
+  };
+}
+
+const defaults = readCloudinaryConfig();
+export const isCloudinaryConfigured = Boolean(defaults.cloudName && defaults.uploadPreset);
+
+// Error con código para que la pantalla decida qué ofrecer: reintentar o guardar el gasto sin comprobante.
+function failure(code, message, extra = {}) {
+  return Object.assign(new Error(message), { code }, extra);
+}
+
+// Sube el Blob y devuelve su secure_url. Si falla lanza un Error con `code`:
+// not-configured, no-file, offline, aborted, timeout, network, http o invalid-response.
+// fetch, env, online y timeoutMs existen para los tests; en la app toman los valores del navegador.
+export async function uploadReceipt(blob, { signal, fetch: send = globalThis.fetch, env, online = globalThis.navigator?.onLine, timeoutMs = UPLOAD_TIMEOUT_MS } = {}) {
+  const { cloudName, uploadPreset } = readCloudinaryConfig(env);
+  if (!cloudName || !uploadPreset) throw failure('not-configured', 'Falta configurar Cloudinary: revisá VITE_CLOUDINARY_CLOUD_NAME y VITE_CLOUDINARY_UPLOAD_PRESET.');
+  if (online === false) throw failure('offline', 'Sin conexión: el comprobante no se pudo subir. Podés reintentar o guardar el gasto sin comprobante.');
+  if (!(blob instanceof Blob)) throw failure('no-file', 'Falta la imagen del comprobante.');
+  if (signal?.aborted) throw failure('aborted', 'La subida del comprobante se canceló.');
+
+  const form = new FormData();
+  form.append('file', blob, 'receipt.jpg');
+  form.append('upload_preset', uploadPreset);
+
+  // La cancelación de la pantalla y el timeout cortan la misma petición.
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
+  const cancel = () => controller.abort();
+  signal?.addEventListener('abort', cancel, { once: true });
+  const interruption = () => {
+    if (timedOut) return failure('timeout', 'La subida del comprobante tardó demasiado. Revisá la conexión e intentá de nuevo.');
+    if (signal?.aborted) return failure('aborted', 'La subida del comprobante se canceló.');
+    return null;
+  };
+
+  try {
+    let response;
+    try {
+      response = await send(`${UPLOAD_ENDPOINT}/${encodeURIComponent(cloudName)}/image/upload`, { method: 'POST', body: form, signal: controller.signal });
+    } catch (error) {
+      throw interruption() ?? failure('network', 'No se pudo subir el comprobante. Revisá la conexión e intentá de nuevo.', { cause: error });
+    }
+    const data = await response.json().catch(() => null);
+    const stopped = interruption();
+    if (stopped) throw stopped;
+    if (!response.ok) {
+      const detail = data?.error?.message;
+      throw failure('http', `Cloudinary rechazó el comprobante (error ${response.status}${detail ? `: ${detail}` : ''}).`, { status: response.status });
+    }
+    if (!data?.secure_url) throw failure('invalid-response', 'Cloudinary no devolvió la URL del comprobante.');
+    return data.secure_url;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
+  }
+}
+
+// Pide a Cloudinary una versión chica y liviana: la transformación va justo después de /upload/.
+// Las URLs que no son de Cloudinary se devuelven tal cual, y null queda en null.
+export function getReceiptThumbnail(url, width) {
+  if (typeof url !== 'string' || !url) return null;
+  const size = Math.round(width);
+  if (!url.startsWith(DELIVERY_PREFIX) || !(size > 0)) return url;
+  return url.replace('/upload/', `/upload/w_${size},q_auto,f_auto/`);
+}

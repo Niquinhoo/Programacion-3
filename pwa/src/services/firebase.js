@@ -29,6 +29,7 @@ export function toExpense(snapshot) {
     amount: data.amount,
     category: data.category,
     notes: data.notes ?? null,
+    receiptUrl: data.receiptUrl ?? null,
     createdAt: data.createdAt?.toDate().toISOString() ?? new Date().toISOString(),
     pending: snapshot.metadata.hasPendingWrites,
   };

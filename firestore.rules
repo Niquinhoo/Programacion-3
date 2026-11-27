@@ -14,11 +14,17 @@ service cloud.firestore {
 
   function isValidExpense(data) {
     return data.keys().hasAll(['title', 'amount', 'category', 'notes', 'createdAt'])
-      && data.keys().hasOnly(['title', 'amount', 'category', 'notes', 'createdAt'])
+      && data.keys().hasOnly(['title', 'amount', 'category', 'notes', 'createdAt', 'receiptUrl'])
       && data.title is string && data.title.size() > 0 && data.title.size() <= 100
       && data.amount is number && data.amount > 0
       && data.category in ['Alimentos', 'Transporte', 'Servicios', 'Otros']
       && (data.notes == null || (data.notes is string && data.notes.size() <= 1000))
+      && isValidReceipt(data.get('receiptUrl', null))
       && data.createdAt == request.time;
+  }
+
+  // receiptUrl es opcional (la app Expo no lo manda): puede faltar, ser null o una URL de Cloudinary.
+  function isValidReceipt(receipt) {
+    return receipt == null || (receipt is string && receipt.size() <= 500 && receipt.matches('https://res[.]cloudinary[.]com/.*'));
   }
 }

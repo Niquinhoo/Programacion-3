@@ -59,12 +59,12 @@ export function ExpensesProvider({ children }) {
     if (db) {
       // Sin conexión la promesa no se resuelve hasta sincronizar: no se espera, onSnapshot muestra el gasto al instante.
       addDoc(collection(db, EXPENSES_COLLECTION), {
-        title: data.title, amount: data.amount, category: data.category, notes: data.notes ?? null, createdAt: serverTimestamp(),
+        title: data.title, amount: data.amount, category: data.category, notes: data.notes ?? null, receiptUrl: data.receiptUrl ?? null, createdAt: serverTimestamp(),
       }).catch((error) => console.error('No se pudo guardar el gasto en Firestore.', error));
       return;
     }
     const now = new Date();
-    const expense = { ...data, notes: data.notes ?? null, id: `${now.getTime()}-${++sequence.current}`, createdAt: now.toISOString() };
+    const expense = { ...data, notes: data.notes ?? null, receiptUrl: data.receiptUrl ?? null, id: `${now.getTime()}-${++sequence.current}`, createdAt: now.toISOString() };
     setExpenses((items) => [expense, ...items]);
   }
 
