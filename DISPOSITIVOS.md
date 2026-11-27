@@ -195,12 +195,16 @@ Worker `expense-tracker-pwa-stp4`.
 | Publicación del 27/11/2026 | Versión | Contenido |
 | --- | --- | --- |
 | Primera | `badd0e87-415e-4ced-bec5-dc419fc48c51` | Vibración al guardar, eliminar y activar el ajuste |
-| Segunda (vigente) | `d5c82805-ba3d-45e8-a675-d87388d918af` | Vibración en todos los botones y laboratorio |
+| Segunda | `d5c82805-ba3d-45e8-a675-d87388d918af` | Vibración en todos los botones y laboratorio |
+| Tercera (vigente) | `27246798-1723-45b6-847a-7f038dc5b3a0` | El mismo contenido, compilado desde el commit `5517efb` de `STP4` |
 
-La segunda se publicó antes de confirmar sus cambios en git. En Chrome de computadora,
-con `navigator.vibrate` reemplazado, se comprobó que activa el Service Worker y pide
-los patrones de apertura, error, navegación y «Latido» del laboratorio, sin errores en
-la consola. No se crearon gastos ni se probó una vibración física.
+La segunda se publicó antes de confirmar sus cambios en git. Después de la tercera, en
+Chrome de computadora y con `navigator.vibrate` reemplazado, se comprobó que activa el
+Service Worker y pide los patrones de apertura, error, navegación y «Latido» del
+laboratorio, sin errores en la consola. No se crearon gastos ni se probó una vibración
+física.
+
+Este Worker no tiene Workers Builds: un push a `STP4` no lo actualiza.
 
 ### Comprobaciones automáticas
 
