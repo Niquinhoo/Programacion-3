@@ -52,7 +52,7 @@ Sin `.env`, las dos apps funcionan igual, pero guardan los gastos solo en el dis
   curl "https://firestore.googleapis.com/v1/projects/expensetracker-prog3/databases/(default)/documents/expenses?key=AIzaSyBc9G7XPYX1Mu4IF0ZxI3yqVTQR68rVAdY"
   ```
 
-> **Vigencia:** las reglas de prueba publicadas permiten leer y escribir **hasta el 20/12/2026**. Después Firestore rechaza todo, y las dos apps se quedan en "Cargando gastos…", hasta que se extienda la fecha en `firestore.test.rules` y se ejecute `firebase deploy --only firestore`.
+> **Vigencia:** las reglas de prueba permiten leer y escribir hasta el **20/12/2026 a las 00:00 UTC**. Después Firestore rechaza las lecturas y escrituras remotas hasta que se actualicen las reglas publicadas.
 
 ## Estado de las historias
 
@@ -61,7 +61,7 @@ Sin `.env`, las dos apps funcionan igual, pero guardan los gastos solo en el dis
 | US 1 — Context de gastos | Hecha | Hecha |
 | US 2 — Registrar y eliminar | Hecha | Hecha |
 | US 3 — AsyncStorage | Hecha; falta la prueba de cierre en Expo Go | — |
-| US 4 — localStorage | — | Hecha y verificada |
+| US 4 — localStorage | — | Hecha y verificada al cerrar y reabrir la PWA instalada en Chrome para Windows |
 | US 5 — Cloud Firestore | Hecha; falta verificarla en Expo Go | Hecha, publicada y verificada contra Firestore |
 | US 6 — Pruebas sin conexión | Pendiente en Expo Go en un teléfono | Hecha, con capturas y video |
 
@@ -107,6 +107,10 @@ Sin ese control, el efecto de guardado corre en el primer render y escribe `[]` 
 
 En las dos apps, la lectura local está dentro de `try/catch`. Si el JSON guardado está dañado, la app arranca con la lista vacía y los ajustes por defecto en lugar de romperse.
 
+**US 4 en la PWA instalada (27/11/2026).** Con una compilación local sin Firebase, se instaló la PWA en un perfil de prueba de Chrome para Windows y se abrió en una ventana independiente. Se guardó un gasto de $2.500, se desactivaron las notificaciones y se activó el ajuste de modo oscuro. Se comprobó el JSON de ambas claves en `localStorage`. Después de cerrar la ventana y relanzar la PWA, el gasto se mostró al abrir su enlace de detalle y ambos ajustes conservaron su valor. Al probar JSON inválido en las dos claves, la app abrió con el listado vacío y los ajustes predeterminados.
+
+[Gasto recuperado al reabrir](docs/evidence/stp3/pwa-us4-gasto-reapertura.png) · [Ajustes recuperados al reabrir](docs/evidence/stp3/pwa-us4-ajustes-reapertura.png)
+
 ## 3. Conexión con Firestore y tiempo real
 
 | Archivo | Qué hace |
@@ -136,7 +140,7 @@ En las dos apps, la lectura local está dentro de `try/catch`. Si el JSON guarda
 
 ### PWA
 
-Las pruebas se ejecutaron el 20/11/2026 contra la URL publicada de STP3, con Chromium en un perfil persistente de 390 × 844 px, igual que una PWA instalada que conserva sus datos entre aperturas. El modo sin conexión se simuló como en DevTools → Offline. El script [`pwa/checks/us6-offline.mjs`](pwa/checks/us6-offline.mjs) también consulta Firestore por REST para comprobar en qué momento el gasto llega al servidor. Al terminar, borra los gastos de prueba.
+Las pruebas se repitieron el 27/11/2026 contra la URL publicada de STP3, con Chromium en un perfil persistente de 390 × 844 px. El modo sin conexión se simuló como en DevTools → Offline. El script [`pwa/checks/us6-offline.mjs`](pwa/checks/us6-offline.mjs) consulta Firestore por REST para comprobar en qué momento el gasto llega al servidor. Al terminar, borra los gastos de prueba.
 
 Para repetirlas (desde `pwa/`, con `pwa/.env` y Playwright con Chromium):
 
@@ -197,10 +201,9 @@ La configuración de Firebase entra al build de la PWA mediante las variables de
 
 ## Verificación
 
-- En la raíz pasan `npm test`, `npm run lint`, `npm run typecheck` y `npx expo-doctor`. `npx expo export --platform android` arma el bundle con Firebase.
+- El 27/11/2026, con Expo `57.0.34`, pasaron `npm test`, `npm run lint`, `npm run typecheck` y `npx expo-doctor` (21/21). Metro sirvió los bundles de Android e iOS en modo local y con Firebase.
 - En `pwa/` pasan `npm test` y `npm run build`. `npm run test:ui` pasa con la PWA corriendo en `http://127.0.0.1:5173` sin `.env`. `npm run test:us6` pasa contra la URL publicada.
 - La PWA publicada se probó contra Firestore: un alta en una instancia aparece sin recargar en otra, el documento respeta el modelo y la baja se refleja en las dos.
-- En modo `localStorage` se comprobó que los ajustes se conservan al recargar y que un JSON dañado no rompe la app.
 
 ## Limitaciones conocidas
 
