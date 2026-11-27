@@ -22,7 +22,7 @@ export default function NewExpenseButton({ expanded, onClick }) {
     return () => animation.cancel();
   }, [expanded, reduced]);
   return <div className={`new-button-slot${expanded ? ' expanded' : ''}`}>
-    <button ref={button} data-testid="new-expense-button" className="new-expense-button" aria-label={expanded ? 'Cargar un gasto' : 'Nuevo gasto'} onClick={onClick}>
+    <button ref={button} data-testid="new-expense-button" data-vibration="open" className="new-expense-button" aria-label={expanded ? 'Cargar un gasto' : 'Nuevo gasto'} onClick={onClick}>
       <Icon className="new-button-plus" name="add" size={30} /><span className="new-button-label" aria-hidden="true">Cargar un gasto</span><Icon className="new-button-arrow" name="arrow-forward" size={22} />
     </button>
   </div>;

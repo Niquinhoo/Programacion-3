@@ -3,6 +3,8 @@ import { NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-route
 import ExpenseHero from '../components/ExpenseHero.jsx';
 import NewExpenseButton from '../components/NewExpenseButton.jsx';
 import NewExpenseModal from '../components/NewExpenseModal.jsx';
+import VibrationLab from '../components/VibrationLab.jsx';
+import useButtonVibration from '../hooks/useButtonVibration.js';
 import Icon from '../components/Icon.jsx';
 import HomeScreen from '../pages/HomeScreen.jsx';
 import ExpensesScreen from '../pages/ExpensesScreen.jsx';
@@ -13,6 +15,7 @@ import { heroEase, motion } from '../utils/motion.js';
 const links = [['/', 'Inicio', 'home'], ['/expenses', 'Gastos', 'bar-chart'], ['/settings', 'Ajustes', 'settings']];
 
 export default function MainLayout() {
+  useButtonVibration();
   const location = useLocation();
   const navigate = useNavigate();
   const detail = useMatch('/expenses/:id');
@@ -44,7 +47,8 @@ export default function MainLayout() {
         <Outlet />
       </main>
     </div>
-    <nav className="bottom-nav" aria-label="Navegación principal">{links.map(([to, label, icon]) => <NavLink key={to} to={to} end={to === '/'} className={() => `nav-link${path === to ? ' active' : ''}`}><span className="nav-icon"><Icon name={icon} size={25} /></span><span>{label}</span></NavLink>)}</nav>
+    <nav className="bottom-nav" aria-label="Navegación principal" data-vibration="navigate">{links.map(([to, label, icon]) => <NavLink key={to} to={to} end={to === '/'} className={() => `nav-link${path === to ? ' active' : ''}`}><span className="nav-icon"><Icon name={icon} size={25} /></span><span>{label}</span></NavLink>)}</nav>
     {!detail && location.state?.newExpense && <NewExpenseModal onClose={() => navigate(-1)} />}
+    {!detail && location.state?.vibrationLab && <VibrationLab onClose={() => navigate(-1)} />}
   </div>;
 }

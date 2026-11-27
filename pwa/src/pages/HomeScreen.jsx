@@ -28,7 +28,7 @@ export default function HomeScreen({ active, collapsed, transitioning, onHeroReq
     onTouchStart={(event) => { dragStartedCollapsed.current = collapsed; touchY.current = event.touches[0].clientY; if (collapsed && scroll.current.scrollTop <= 0) onHeroRequest(false); }}
     onTouchMove={(event) => { if (collapsed && event.touches[0].clientY > touchY.current && scroll.current.scrollTop <= 0) onHeroRequest(false); }}>
     <div className={`home-page${collapsed && transitioning ? ' hero-transitioning' : ''}`}>
-      <section className="home-body"><div className="section-heading"><h2>Movimientos recientes</h2><Link to="/expenses">Ver todos<Icon name="arrow-forward" size={17} /></Link></div>
+      <section className="home-body"><div className="section-heading"><h2>Movimientos recientes</h2><Link to="/expenses" data-vibration="navigate">Ver todos<Icon name="arrow-forward" size={17} /></Link></div>
         {!isLoaded ? <p className="muted" role="status">Cargando gastos…</p> : expenses.length ? <ul className="expense-list">{expenses.slice(0, 3).map((expense) => <ExpenseCard key={expense.id} expense={expense} />)}</ul> : <p className="muted">Todavía no registraste gastos.</p>}
         <InstallBanner />
       </section>

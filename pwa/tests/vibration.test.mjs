@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isVibrationSupported, vibrate, VIBRATION_PATTERNS } from '../src/services/vibration.js';
+import { isVibrationSupported, parsePattern, vibrate, VIBRATION_PATTERNS, VIBRATIONS } from '../src/services/vibration.js';
 
 test('sin la Vibration API no se llama a nada y no hay error', () => {
-  for (const target of [undefined, null, {}, { vibrate: true }]) {
-    assert.equal(isVibrationSupported(target ?? {}), false);
-    assert.equal(vibrate(VIBRATION_PATTERNS.saved, target ?? {}), false);
+  for (const target of [{}, { vibrate: true }]) {
+    assert.equal(isVibrationSupported(target), false);
+    assert.equal(vibrate(VIBRATION_PATTERNS.saved, target), false);
   }
 });
 
@@ -25,7 +25,19 @@ test('un error del navegador no rompe la app', (t) => {
   assert.equal(vibrate(VIBRATION_PATTERNS.saved, target), false);
 });
 
-test('guardar y eliminar se distinguen', () => {
-  assert.equal(VIBRATION_PATTERNS.saved.length, 1);
-  assert.equal(VIBRATION_PATTERNS.removed.length, 3);
+test('las variaciones tienen identificador único y un ritmo propio', () => {
+  assert.equal(new Set(VIBRATIONS.map(({ id }) => id)).size, VIBRATIONS.length);
+  assert.equal(new Set(VIBRATIONS.map(({ pattern }) => pattern.join())).size, VIBRATIONS.length);
+  for (const { id, label, use, pattern } of VIBRATIONS) {
+    assert.ok(label && use, id);
+    assert.deepEqual(parsePattern(pattern.join(', ')), { pattern }, id);
+  }
+});
+
+test('el patrón propio acepta tiempos separados y rechaza los inválidos', () => {
+  assert.deepEqual(parsePattern(' 100, 50 ;200 '), { pattern: [100, 50, 200] });
+  assert.deepEqual(parsePattern('2000'), { pattern: [2000] });
+  for (const text of ['', ' , ', 'abc', '-10', '1.5', '1e3', '2001', '0', '0, 100', Array(21).fill('10').join()]) {
+    assert.ok(parsePattern(text).error, `«${text}»`);
+  }
 });

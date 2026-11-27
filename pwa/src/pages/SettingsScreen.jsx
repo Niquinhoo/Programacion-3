@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { categories } from '../data/categories.js';
 import { useExpenses } from '../context/ExpensesContext.jsx';
 import useVibration from '../hooks/useVibration.js';
@@ -12,6 +13,7 @@ const groups = [
   { title: 'APP', rows: [
     { label: 'Modo oscuro', icon: 'color-palette-outline', setting: 'darkMode' },
     { label: 'Vibración', icon: 'phone-portrait-outline', setting: 'vibration' },
+    { label: 'Probar vibraciones', icon: 'phone-portrait-outline', action: 'vibrationLab' },
     { label: 'Seguridad', icon: 'shield-checkmark-outline', message: 'La app no solicita credenciales. Los gastos y los ajustes se guardan en este navegador.' },
     { label: 'Categorías', icon: 'pie-chart-outline', message: `Categorías disponibles: ${categories.join(', ')}.` },
     { label: 'Moneda y formato', icon: 'wallet-outline', value: 'ARS', message: 'Los montos se muestran en pesos argentinos (ARS), con punto para miles y coma para decimales.' },
@@ -27,6 +29,10 @@ export default function SettingsScreen({ active }) {
   const [message, setMessage] = useState('');
   const { settings, updateSetting } = useExpenses();
   const vibration = useVibration();
+  const location = useLocation();
+  const navigate = useNavigate();
+  // El panel se abre con estado de historial, para que «atrás» lo cierre.
+  const open = (panel) => navigate(location.pathname, { state: { ...location.state, [panel]: true } });
 
   function switchProps(setting) {
     if (setting !== 'vibration') return { checked: settings[setting], onChange: (event) => updateSetting(setting, event.target.checked) };
@@ -34,6 +40,7 @@ export default function SettingsScreen({ active }) {
       checked: vibration.enabled,
       disabled: !vibration.supported,
       'aria-describedby': 'vibration-hint',
+      'data-vibration': 'none',
       onChange: (event) => vibration.setEnabled(event.target.checked),
     };
   }
@@ -41,12 +48,12 @@ export default function SettingsScreen({ active }) {
   return <div className="screen-scroll" hidden={!active}><div className="settings-page"><h1>Configuración</h1>
     {groups.map((group, groupIndex) => <section className="settings-section" key={group.title}><h2>{group.title}</h2><div className="settings-card">
       {groupIndex === 0 && <div className="profile-row"><span className="avatar">N</span><span><strong>Nicolás</strong><small>Modo demostración</small></span><span className="demo-label">DEMO</span></div>}
-      {group.rows.map(({ label, icon, value, message: hint, setting }) => setting
+      {group.rows.map(({ label, icon, value, message: hint, setting, action }) => setting
         ? <label className="settings-row" key={label}><Icon name={icon} size={20} />
-          <span className="setting-label">{label}{setting === 'vibration' && <small className="setting-hint" id="vibration-hint" aria-hidden="true">{vibration.supported ? 'Al guardar o eliminar un gasto.' : 'No disponible en este navegador.'}</small>}</span>
+          <span className="setting-label">{label}{setting === 'vibration' && <small className="setting-hint" id="vibration-hint" aria-hidden="true">{vibration.supported ? 'En los botones y al guardar o eliminar.' : 'No disponible en este navegador.'}</small>}</span>
           <input type="checkbox" role="switch" className="setting-switch" aria-label={label} {...switchProps(setting)} />
         </label>
-        : <button className="settings-row" key={label} onClick={() => setMessage(hint)}><Icon name={icon} size={20} /><span className="setting-label">{label}</span>{value && <span className="setting-value">{value}</span>}<Icon name="chevron-forward" size={15} /></button>)}
+        : <button className="settings-row" key={label} data-vibration={action ? 'open' : undefined} onClick={() => (action ? open(action) : setMessage(hint))}><Icon name={icon} size={20} /><span className="setting-label">{label}</span>{value && <span className="setting-value">{value}</span>}<Icon name="chevron-forward" size={15} /></button>)}
     </div></section>)}
     <button className="logout-button" onClick={() => setMessage('Esta demostración no usa cuentas: no hay una sesión que cerrar.')}><Icon name="log-out-outline" size={21} /><span>Cerrar sesión</span><Icon name="chevron-forward" size={15} /></button>
     {message && <section className="notice" role="status"><p>{message}</p><button className="text-button" onClick={() => setMessage('')}>Entendido</button></section>}

@@ -12,7 +12,7 @@ const categories = {
 export default function ExpenseCard({ expense }) {
   const location = useLocation();
   const category = categories[expense.category] || categories.Otros;
-  return <li className="expense-item"><Link className="expense-card" to={`/expenses/${expense.id}`} state={{ backgroundPath: location.pathname }}>
+  return <li className="expense-item"><Link className="expense-card" data-vibration="open" to={`/expenses/${expense.id}`} state={{ backgroundPath: location.pathname }}>
     <span className="visually-hidden">Ver detalle de </span>
     <span className="expense-mark" style={{ background: category.background, color: category.color }}><Icon name={category.icon} size={26} /></span>
     <span className="expense-info"><strong title={expense.title}>{expense.title}</strong><span className="expense-category">{expense.category}</span></span>

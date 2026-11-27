@@ -167,3 +167,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0ms !important; animation-duration: 0ms !important; } }
 .setting-switch { width: 20px; height: 20px; margin: 0; accent-color: var(--primary); }
+/* Laboratorio de vibraciones */
+.lab-note { flex-shrink: 0; font-size: 13px; line-height: 20px; }
+.expense-sheet .lab-custom { flex-shrink: 0; gap: 10px; }
+.lab-actions { display: flex; align-items: center; gap: 18px; }
+.lab-list { display: grid; flex-shrink: 0; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.lab-list li { display: flex; align-items: center; gap: 12px; padding: 13px; border-radius: 16px; background: #FFF; }
+.lab-info { display: grid; flex: 1; gap: 4px; min-width: 0; }
+.lab-info strong { font-size: 13px; }
+.lab-info small { color: var(--muted); font-size: 11px; line-height: 1.4; }
+.lab-info code { color: var(--muted); font: 500 10px 'JetBrains Mono', monospace; overflow-wrap: anywhere; }
+.pattern-bar { display: flex; height: 8px; overflow: hidden; }
+.pattern-bar span { flex-basis: 0; }
+.pattern-bar .pulse { background: var(--primary); }
+.lab-custom .button:disabled, .lab-list .button:disabled, .lab-custom .text-button:disabled { cursor: not-allowed; opacity: .4; }
+.lab-status { position: sticky; bottom: 0; flex-shrink: 0; padding: 10px 14px; border-radius: 12px; background: #EEF4FC; font-size: 12px; }
+.lab-status:empty { padding: 0; }

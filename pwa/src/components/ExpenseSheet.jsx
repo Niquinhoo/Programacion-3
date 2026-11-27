@@ -71,10 +71,10 @@ export default function ExpenseSheet({ title, onClose, children, headerAction })
   }, [closing, reduced]);
   return createPortal(<dialog ref={dialog} className="expense-dialog" aria-labelledby={headingId} onCancel={(event) => { event.preventDefault(); close(); }}>
     <div ref={scrim} className="sheet-scrim" aria-hidden="true" />
-    <button data-testid="sheet-backdrop" className="sheet-backdrop" tabIndex={-1} aria-label="Cerrar tocando fuera del panel" onClick={close} />
+    <button data-testid="sheet-backdrop" data-vibration="close" className="sheet-backdrop" tabIndex={-1} aria-label="Cerrar tocando fuera del panel" onClick={close} />
     <section ref={panel} data-testid="expense-sheet" className="expense-sheet" data-closing={closing}>
       <div className="dialog-handle" aria-hidden="true" />
-      <header className="dialog-heading"><button ref={back} className="icon-button" aria-label="Volver" title="Cancelar" onClick={close}><Icon name="arrow-back" size={23} /></button><h2 id={headingId}>{title}</h2>{headerAction}</header>
+      <header className="dialog-heading"><button ref={back} className="icon-button" data-vibration="close" aria-label="Volver" title="Cancelar" onClick={close}><Icon name="arrow-back" size={23} /></button><h2 id={headingId}>{title}</h2>{headerAction}</header>
       <div className="sheet-content">{typeof children === 'function' ? children(close) : children}</div>
     </section>
   </dialog>, document.body);

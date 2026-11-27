@@ -15,21 +15,53 @@ Pendiente (US 2 a 4). Todavía no hay cámara, Cloudinary ni `receiptUrl`.
 
 ### Qué se eligió y para qué
 
-La vibración confirma que una acción sobre un gasto quedó hecha, sin tener que leer
-la pantalla.
+La vibración responde a cada toque y confirma el resultado de las acciones sobre un
+gasto, sin tener que leer la pantalla.
 
-| Momento | Patrón (ms) | Se percibe como |
+| Momento | Variación | Patrón (ms) |
 | --- | --- | --- |
-| Guardar un gasto | `[100]` | Un pulso |
-| Eliminar un gasto | `[80, 80, 80]` (vibrar, pausa, vibrar) | Dos pulsos |
-| Activar «Vibración» en Ajustes | `[100]` | Un pulso de prueba |
+| Cualquier otro botón o interruptor | Toque | `[30]` |
+| Filtros y categorías | Selección | `[20]` |
+| Barra inferior, «Ver todos» y «Visión general» | Navegación | `[50]` |
+| Abrir el alta, un detalle o el laboratorio | Apertura | `[20, 40, 60]` |
+| Volver o tocar fuera de un panel | Cierre | `[60, 40, 20]` |
+| Tocar «Eliminar gasto» | Advertencia | `[200]` |
+| Gasto guardado | Guardado | `[100]` |
+| Gasto eliminado | Eliminado | `[80, 80, 80]` |
+| Guardar con datos inválidos | Error | `[60, 40, 60, 40, 60]` |
+| Activar «Vibración» en Ajustes | Guardado, como prueba | `[100]` |
 
-No vibra al abrir la app, con un formulario inválido, al cancelar la eliminación ni
-con el ajuste apagado.
+Los patrones se leen como vibrar, pausa, vibrar. No vibra al abrir la app, al tocar
+campos de texto ni al desplazarse. Con el ajuste apagado no vibra ningún botón; el
+laboratorio sí, porque cada prueba es un pedido explícito. Cerrar un panel con
+«atrás» o Escape tampoco vibra, porque no se toca un botón.
+
+Cada pedido reemplaza al anterior. Por eso «Guardar» no usa el toque genérico: vibra
+solo con el resultado (guardado o error).
 
 La confirmación corresponde al **alta o baja local**. Con Firestore, el gasto se
 muestra antes de que el servidor responda, incluso sin conexión. Si el servidor lo
 rechaza después, la vibración ya ocurrió y el error solo queda en la consola.
+
+### Variaciones y laboratorio
+
+La API solo permite definir duraciones y pausas: **no controla la intensidad**. Las
+variaciones salen del largo y del ritmo.
+
+**Ajustes → Probar vibraciones** reproduce cada patrón, dibuja su ritmo y permite
+escribir uno propio (hasta 20 tiempos de 0 a 2000 ms, límites de la app) o detenerlo.
+Además de las nueve en uso incluye:
+
+| Variación | Patrón (ms) | Qué se quiere averiguar |
+| --- | --- | --- |
+| Mínima | `[10]` | Si un pulso tan corto se siente |
+| Larga | `[500]` | Cómo se percibe un pulso sostenido |
+| Latido | `[40, 100, 40, 400, 40, 100, 40]` | Si se reconocen dos golpes dobles |
+| Zumbido cortado | pulsos de 8 con pausas de 12 | Si se percibe como una vibración más suave |
+| Creciente | `[20, 80, 40, 80, 80, 80, 160]` | Si se nota el aumento de duración |
+| SOS | 3 cortos, 3 largos, 3 cortos | Si un ritmo largo es reconocible |
+
+<img src="docs/evidence/stp4/laboratorio-vibraciones-chromium.png" alt="Laboratorio de vibraciones en Chrome de computadora" width="320">
 
 ### Qué API se usó y por qué
 
@@ -40,16 +72,17 @@ desde la web y no agrega dependencias. Alcanza con duraciones y pausas.
 | Capa | Archivo | Responsabilidad |
 | --- | --- | --- |
 | Servicio | [`pwa/src/services/vibration.js`](pwa/src/services/vibration.js) | Único lugar que llama a `navigator.vibrate()`; detecta soporte, define patrones y captura errores |
-| Hook | [`pwa/src/hooks/useVibration.js`](pwa/src/hooks/useVibration.js) | Combina soporte y preferencia; ofrece `confirmSaved()`, `confirmRemoved()` y `setEnabled()` |
+| Hook | [`pwa/src/hooks/useVibration.js`](pwa/src/hooks/useVibration.js) | Combina soporte y preferencia; ofrece `play()`, `preview()`, `stop()` y `setEnabled()` |
+| Hook de botones | [`pwa/src/hooks/useButtonVibration.js`](pwa/src/hooks/useButtonVibration.js) | Un único escucha para todos los botones y enlaces; `data-vibration` elige la variación |
 | Context | [`pwa/src/context/ExpensesContext.jsx`](pwa/src/context/ExpensesContext.jsx) | Guarda `vibration` junto a los demás ajustes |
-| Pantallas | Alta, detalle y Ajustes | Usan el hook; no conocen la API |
+| Pantallas | Alta, detalle, Ajustes y [laboratorio](pwa/src/components/VibrationLab.jsx) | Usan los hooks; no llaman a la API |
 
 ### Permisos
 
 La Vibration API no muestra un diálogo de permiso, así que no hay explicación previa
 que dar. El navegador exige que la persona
 [ya haya interactuado con la página](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate);
-la app solo vibra como respuesta a Guardar, Eliminar o el interruptor.
+la app solo vibra como respuesta a un toque.
 
 El control queda en la persona con **Ajustes → Vibración**, activado por defecto. La
 preferencia se guarda en `localStorage` (`@expensetracker/settings`), solo en ese
@@ -59,7 +92,7 @@ dispositivo.
 
 | Situación | Qué pasa |
 | --- | --- |
-| El navegador no tiene `navigator.vibrate` | El interruptor queda apagado y deshabilitado con «No disponible en este navegador.». Guardar y eliminar funcionan igual |
+| El navegador no tiene `navigator.vibrate` | El interruptor queda apagado y deshabilitado con «No disponible en este navegador.». El laboratorio muestra los ritmos con las pruebas deshabilitadas. El resto funciona igual |
 | El navegador rechaza el pedido o lanza un error | La app sigue; un error queda como aviso en la consola |
 | Hay API pero el equipo no vibra (sin motor, silencio, No molestar, ajustes del sistema) | La app no puede detectarlo: no muestra aviso y la acción se completa |
 
@@ -102,26 +135,72 @@ Se puede implementar, con diferencias:
 Fuentes consultadas el 27/11/2026. La página de React Native correspondía a la versión
 0.88; el proyecto usa 0.86. No se implementó ni probó en Expo.
 
-### Probar en un teléfono Android
+### Cómo probar la vibración
 
-1. En el teléfono, abrir en Chrome
-   [expense-tracker-pwa-stp4.nicotrib699.workers.dev](https://expense-tracker-pwa-stp4.nicotrib699.workers.dev).
-2. Desactivar el modo silencio y No molestar.
-3. En Ajustes, apagar y encender «Vibración»: debe sentirse un pulso.
-4. Guardar un gasto de prueba (un pulso) y eliminarlo (dos pulsos).
-5. Repetir con la PWA instalada.
-6. Grabar un video y completar la tabla de compatibilidad con modelo y versiones.
+| Dónde | Qué comprueba | Qué no comprueba |
+| --- | --- | --- |
+| Teléfono Android con Chrome | Si se siente y si las variaciones se distinguen | iPhone y otros navegadores |
+| Computadora, consola del navegador | Qué patrón pide cada botón | Que algo vibre |
+| `npm run test:vibration` | Que cada acción pida la variación correcta | Que algo vibre |
 
-La versión publicada escribe en la colección `expenses` de Firestore, la misma de
-STP3. Para probar cambios sin publicar: `npm run dev -- --host` desde `pwa/`, y abrir
-en el teléfono la dirección `Network`.
+#### En un teléfono Android
+
+1. Abrir en Chrome del teléfono la [versión publicada](#publicación). Si ya estaba
+   abierta o instalada, cerrarla y volver a abrirla para recibir la actualización.
+2. Desactivar el modo silencio y No molestar, y revisar la vibración del sistema.
+3. En **Ajustes → Probar vibraciones**, probar cada una y completar la tabla.
+4. Usar la app: navegar, filtrar, guardar con el formulario vacío, guardar y eliminar.
+5. Repetir con la PWA instalada desde la versión publicada y grabar un video.
+
+La versión publicada escribe en la colección `expenses` de Firestore. Para probar
+cambios sin publicar: `npm run dev -- --host` desde `pwa/`, y abrir en el teléfono, en
+la misma red, la dirección `Network`; sin `pwa/.env`, guarda en `localStorage`.
+
+| Variación | ¿Se siente? | ¿Se distingue de las otras? |
+| --- | --- | --- |
+| Toque | | |
+| Selección | | |
+| Navegación | | |
+| Apertura | | |
+| Cierre | | |
+| Advertencia | | |
+| Guardado | | |
+| Eliminado | | |
+| Error | | |
+| Mínima | | |
+| Larga | | |
+| Latido | | |
+| Zumbido cortado | | |
+| Creciente | | |
+| SOS | | |
+
+Modelo del teléfono, versión de Android y de Chrome: pendiente.
+
+#### En la computadora
+
+Pegar en la consola de las herramientas de desarrollo y usar la app:
+
+```js
+const vibrar = navigator.vibrate.bind(navigator);
+navigator.vibrate = (patron) => { console.log('vibrate', JSON.stringify(patron)); return vibrar(patron); };
+```
+
+Se quita al recargar la página.
 
 ### Publicación
 
-El 27/11/2026 se publicó en el Worker `expense-tracker-pwa-stp4` (versión
-`badd0e87-415e-4ced-bec5-dc419fc48c51`), antes de confirmar estos cambios en git. Desde Chrome
-en computadora se comprobó que carga, activa el Service Worker, consulta Firestore y
-muestra «Vibración» habilitada. No se crearon gastos ni se probó una vibración.
+[expense-tracker-pwa-stp4.nicotrib699.workers.dev](https://expense-tracker-pwa-stp4.nicotrib699.workers.dev),
+Worker `expense-tracker-pwa-stp4`.
+
+| Publicación del 27/11/2026 | Versión | Contenido |
+| --- | --- | --- |
+| Primera | `badd0e87-415e-4ced-bec5-dc419fc48c51` | Vibración al guardar, eliminar y activar el ajuste |
+| Segunda (vigente) | `d5c82805-ba3d-45e8-a675-d87388d918af` | Vibración en todos los botones y laboratorio |
+
+La segunda se publicó antes de confirmar sus cambios en git. En Chrome de computadora,
+con `navigator.vibrate` reemplazado, se comprobó que activa el Service Worker y pide
+los patrones de apertura, error, navegación y «Latido» del laboratorio, sin errores en
+la consola. No se crearon gastos ni se probó una vibración física.
 
 ### Comprobaciones automáticas
 

@@ -1,16 +1,18 @@
+import { useCallback } from 'react';
 import { useExpenses } from '../context/ExpensesContext.jsx';
 import { isVibrationSupported, vibrate, VIBRATION_PATTERNS } from '../services/vibration.js';
 
 // Combina el soporte del navegador con la preferencia guardada en este dispositivo.
-// Llamar a las confirmaciones desde un gesto de la persona: el navegador lo exige.
+// Llamar desde un gesto de la persona: el navegador lo exige.
 export default function useVibration() {
   const { settings, updateSetting } = useExpenses();
   const supported = isVibrationSupported();
   const enabled = supported && settings.vibration;
 
-  function confirm(pattern) {
-    if (enabled) vibrate(pattern);
-  }
+  // Reproduce una variación del catálogo, si la persona tiene la vibración activada.
+  const play = useCallback((id) => {
+    if (enabled) vibrate(VIBRATION_PATTERNS[id]);
+  }, [enabled]);
 
   function setEnabled(value) {
     updateSetting('vibration', value);
@@ -22,7 +24,9 @@ export default function useVibration() {
     supported,
     enabled,
     setEnabled,
-    confirmSaved: () => confirm(VIBRATION_PATTERNS.saved),
-    confirmRemoved: () => confirm(VIBRATION_PATTERNS.removed),
+    play,
+    // Para el laboratorio: la prueba es un pedido explícito, así que no depende del ajuste.
+    preview: (pattern) => vibrate(pattern),
+    stop: () => vibrate(0),
   };
 }

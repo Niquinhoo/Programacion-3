@@ -2,7 +2,7 @@
 
 ## STP4 — Dispositivos (en desarrollo)
 
-La rama `STP4` agrega la vibración al guardar y al eliminar un gasto, con un interruptor en Ajustes. La cámara y los comprobantes siguen pendientes. [Documentación del sensor y cómo probarlo en un teléfono](../DISPOSITIVOS.md) · [consigna](../docs/requerimientos-sprint-4.md).
+La rama `STP4` agrega vibración en todos los botones, con una variación según la acción, un interruptor en Ajustes y un laboratorio para probarlas (**Ajustes → Probar vibraciones**). La cámara y los comprobantes siguen pendientes. [Documentación del sensor y cómo probarlo en un teléfono](../DISPOSITIVOS.md) · [consigna](../docs/requerimientos-sprint-4.md).
 
 URL pública de STP4: [expense-tracker-pwa-stp4.nicotrib699.workers.dev](https://expense-tracker-pwa-stp4.nicotrib699.workers.dev). Usa la misma colección de Firestore que STP3 y es de acceso público: no cargues datos reales.
 

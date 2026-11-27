@@ -11,7 +11,7 @@ const breakableAmount = (text) => text.split('.').flatMap((part, index, parts) =
 export default function ExpenseDetailScreen() {
   const { id } = useParams();
   const { expenses, isLoaded, removeExpense } = useExpenses();
-  const { confirmRemoved } = useVibration();
+  const { play } = useVibration();
   const location = useLocation();
   const navigate = useNavigate();
   const expense = expenses.find((item) => item.id === id);
@@ -24,7 +24,7 @@ export default function ExpenseDetailScreen() {
   function confirmRemoval() {
     if (!window.confirm('¿Querés eliminar este gasto?')) return;
     removeExpense(id);
-    confirmRemoved();
+    play('removed');
     if (location.state?.backgroundPath === '/expenses' && window.history.state?.idx > 0) navigate(-1);
     else navigate('/expenses', { replace: true });
   }
@@ -37,7 +37,7 @@ export default function ExpenseDetailScreen() {
         <div className="detail-row"><span className="field-label">FECHA</span><time dateTime={expense.createdAt}>{formatDate(expense.createdAt)}</time></div>
         {expense.notes && <div className="detail-notes"><span className="field-label">NOTAS</span><p>{expense.notes}</p></div>}
       </article>
-      <button type="button" className="button delete-expense" onClick={confirmRemoval}>Eliminar gasto</button>
+      <button type="button" className="button delete-expense" data-vibration="warning" onClick={confirmRemoval}>Eliminar gasto</button>
     </> : <section className="empty-state"><h3>No se encontró el gasto</h3><p>Volvé a la lista para elegir otro movimiento.</p></section>}
   </ExpenseSheet>;
 }

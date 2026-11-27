@@ -62,6 +62,6 @@ export default function ExpenseHero({ home, collapsed, expenses, onTransitionCha
     <div className="balance"><div className="hero-total"><span>{home ? 'TOTAL DE GASTOS' : 'ESTE MES'}</span><strong ref={amount} className="hero-amount" title={total}>{total}</strong></div>
       <div className="chart-fold" aria-hidden="true"><div className="chart">{[28, 46, 70, 96].map((height) => <span key={height} style={{ height }} />)}</div></div>
     </div>
-    <div className="hero-footer-fold" aria-hidden={!details} inert={!details}><div ref={footer} className="hero-footer"><div className="hero-activity"><span className="count-pill">{expenses.length} gastos</span><span className="hero-hint">registrados</span></div><Link className="overview" to="/expenses" aria-label="Ver visión general de los gastos"><Icon name="pie-chart-outline" size={19} /><span>VISIÓN GENERAL</span><Icon name="arrow-forward" size={18} /></Link></div></div>
+    <div className="hero-footer-fold" aria-hidden={!details} inert={!details}><div ref={footer} className="hero-footer"><div className="hero-activity"><span className="count-pill">{expenses.length} gastos</span><span className="hero-hint">registrados</span></div><Link className="overview" data-vibration="navigate" to="/expenses" aria-label="Ver visión general de los gastos"><Icon name="pie-chart-outline" size={19} /><span>VISIÓN GENERAL</span><Icon name="arrow-forward" size={18} /></Link></div></div>
   </header>;
 }
