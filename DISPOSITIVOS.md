@@ -82,6 +82,20 @@ Medido el 28/11/2026 con `curl` sobre dos comprobantes subidos en JPEG antes del
 
 La mejora está en el listado; en el detalle depende de la foto.
 
+#### Prueba en producción
+
+El 28/11/2026, con el commit `92c3a45` publicado y Chrome de computadora, contra Cloudinary y Firestore reales. El ticket se generó en un `<canvas>` (PNG) y se cargó por el `input` de galería:
+
+| Paso | Resultado |
+| --- | --- |
+| Elegir la imagen | La tarjeta del comprobante mostró «128 KB → 18 KB»; el OCR leyó comercio y total y los marcó para revisar |
+| Guardar el gasto | La URL quedó en `expense-tracker/receipts/` con extensión `.webp` (18,5 KB, `image/webp`) |
+| Listado | Pidió `c_fill,w_144,h_144,q_auto,f_webp`: 1,5 KB |
+| Detalle y visor | Pidieron `c_limit` con 800 y 1200 px, en WebP (800 px: 17,9 KB) |
+| Eliminar el gasto | El Worker respondió `200 {"result":"ok"}` y la imagen dejó de estar en Cloudinary (`404`) |
+
+El diálogo de confirmación se respondió por script. **No** se probó la cámara ni un teléfono; falta confirmar el respaldo JPEG en un iPhone.
+
 ### Sin conexión
 
 La subida necesita conexión y no hay caché local: un gasto con comprobante no se puede subir sin ella. Cada caso falla con un código distinto:
