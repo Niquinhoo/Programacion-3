@@ -5,8 +5,18 @@ const UPLOAD_ENDPOINT = 'https://api.cloudinary.com/v1_1';
 const DELIVERY_PREFIX = 'https://res.cloudinary.com/';
 const UPLOAD_TIMEOUT_MS = 30000;
 
-// Vite incrusta las variables VITE_ al compilar. Node (los tests) no tiene import.meta.env: por eso hay un valor de respaldo.
-export function readCloudinaryConfig(env = import.meta.env ?? {}) {
+// Vite incrusta las variables VITE_ al compilar. Se leen una por una a propósito: usar el objeto import.meta.env
+// entero hace que Vite incruste TODAS las VITE_ en el bundle público, incluida cualquiera que no debería estar.
+// Node (los tests) no tiene import.meta.env: por eso el try.
+function buildTimeEnv() {
+  try {
+    return { VITE_CLOUDINARY_CLOUD_NAME: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME, VITE_CLOUDINARY_UPLOAD_PRESET: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET };
+  } catch {
+    return {};
+  }
+}
+
+export function readCloudinaryConfig(env = buildTimeEnv()) {
   return {
     cloudName: (env.VITE_CLOUDINARY_CLOUD_NAME ?? '').trim(),
     uploadPreset: (env.VITE_CLOUDINARY_UPLOAD_PRESET ?? '').trim(),
