@@ -1,0 +1,8 @@
+# Secretos del Worker para `npm run dev`. Copiar a .dev.vars (no se versiona) y completar.
+# En Cloudflare se cargan una sola vez, desde pwa/:
+#   npx wrangler secret put CLOUDINARY_API_KEY
+#   npx wrangler secret put CLOUDINARY_API_SECRET
+# Cloudinary → Settings → API Keys. Son privados: nunca en el código, en .env ni en variables VITE_.
+# Solo los usa el Worker para firmar el borrado de comprobantes; la PWA no los ve.
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=

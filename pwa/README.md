@@ -2,7 +2,7 @@
 
 ## STP4 — Dispositivos (en desarrollo)
 
-La rama `STP4` agrega vibración en todos los botones, con una variación según la acción, un interruptor en Ajustes y un laboratorio para probarlas (**Ajustes → Probar vibraciones**). El alta permite **escanear el ticket**: una cámara guiada que solo dispara con una foto nítida, lectura en español con Tesseract.js que completa comercio, total y categoría, y subida del comprobante a Cloudinary (`receiptUrl`). Para subir comprobantes hacen falta `VITE_CLOUDINARY_CLOUD_NAME` y `VITE_CLOUDINARY_UPLOAD_PRESET` (preset *unsigned*), y publicar antes [`firestore.rules`](../firestore.rules). [Documentación del sensor y cómo probarlo en un teléfono](../DISPOSITIVOS.md) · [consigna](../docs/requerimientos-sprint-4.md).
+La rama `STP4` agrega vibración en todos los botones, con una variación según la acción, un interruptor en Ajustes y un laboratorio para probarlas (**Ajustes → Probar vibraciones**). El alta permite **escanear el ticket**: una cámara guiada que solo dispara con una foto nítida, lectura en español con Tesseract.js que completa comercio, total y categoría, y subida del comprobante a Cloudinary (`receiptUrl`). Bonus: una cola en IndexedDB sube los comprobantes guardados sin conexión, el detalle permite cambiar o quitar el comprobante y el Worker ([`worker/receipts.js`](worker/receipts.js)) borra de Cloudinary los que quedan sin uso, con una firma que solo él conoce. Para subir comprobantes hacen falta `VITE_CLOUDINARY_CLOUD_NAME` y `VITE_CLOUDINARY_UPLOAD_PRESET` (preset *unsigned*), y publicar antes [`firestore.rules`](../firestore.rules). [Documentación del sensor y cómo probarlo en un teléfono](../DISPOSITIVOS.md) · [consigna](../docs/requerimientos-sprint-4.md).
 
 URL pública de STP4: [expense-tracker-pwa-stp4.nicotrib699.workers.dev](https://expense-tracker-pwa-stp4.nicotrib699.workers.dev). Usa la misma colección de Firestore que STP3 y es de acceso público: no cargues datos reales.
 
@@ -10,8 +10,19 @@ Se publica sola con **Workers Builds**: cada push a `STP4` compila `pwa/` con la
 
 ```sh
 npm run build
-npx wrangler deploy --config dist/wrangler.json
+npx wrangler deploy
 ```
+
+Desde el Bonus, `wrangler.jsonc` tiene `main` (el Worker con la ruta de borrado) y el build deja la configuración en `dist/expense_tracker_pwa_stp4/wrangler.json`, no en `dist/wrangler.json`. `npx wrangler deploy` sin `--config` la encuentra sola (`.wrangler/deploy/config.json`). El comando de deploy de Workers Builds también tiene que ser `npx wrangler deploy`.
+
+Para borrar comprobantes, el Worker necesita dos secretos, que se cargan una vez desde `pwa/` (la consola los pide; no se escriben en ningún archivo versionado):
+
+```sh
+npx wrangler secret put CLOUDINARY_API_KEY
+npx wrangler secret put CLOUDINARY_API_SECRET
+```
+
+En local van en `pwa/.dev.vars` (ver [`.dev.vars.example`](.dev.vars.example)). Sin ellos la app funciona igual y los borrados esperan en la cola.
 
 ## STP3 — Firestore
 

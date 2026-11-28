@@ -56,7 +56,7 @@ La consigna deja el OCR fuera del alcance; es un agregado del equipo. Se usa **T
 - `secure_url` se guarda como `receiptUrl` en el documento del gasto, junto con el resto de los campos. Firestore recibe solo la URL, nunca la imagen ni base64.
 - Un gasto sin comprobante guarda `receiptUrl: null`. Los gastos anteriores no tienen el campo y se tratan igual.
 - `getReceiptThumbnail(url, ancho)` agrega `w_<ancho>,q_auto,f_auto` después de `/upload/`: 200 px en el listado y 800 px en el detalle. El visor a pantalla completa abre la versión guardada, optimizada a 1200 px de ancho como máximo.
-- [`firestore.rules`](firestore.rules) admite `receiptUrl` como campo opcional: `null` o una URL que empiece con `https://res.cloudinary.com/`, de hasta 500 caracteres. Está en el repositorio, pero las reglas **no se publicaron**.
+- [`firestore.rules`](firestore.rules) admite `receiptUrl` como campo opcional: `null` o una URL que empiece con `https://res.cloudinary.com/`, de hasta 500 caracteres. Con el [Bonus](#bonus-4) también permite editar un gasto, pero solo su `receiptUrl`. Está en el repositorio, pero las reglas **no se publicaron**: hoy rige el modo de prueba.
 
 ### Sin conexión
 
@@ -64,12 +64,12 @@ La subida necesita conexión y no hay caché local: un gasto con comprobante no 
 
 | Situación | `code` | Qué pasa |
 | --- | --- | --- |
-| `navigator.onLine` es `false` | `offline` | No se intenta la subida: falla al instante |
+| `navigator.onLine` es `false` | `offline` | No se intenta la subida: el gasto se guarda y la foto queda en la [cola](#bonus-4) |
 | El navegador tiene conexión, pero el envío falla | `network` | Falla con un mensaje |
 | Cloudinary no responde en 30 s | `timeout` | Se corta la petición y falla con un mensaje |
 | Cloudinary rechaza la subida (preset, tamaño) | `http` | Falla con el mensaje de Cloudinary |
 
-Así, guardar un gasto con comprobante sin conexión no deja la pantalla colgada. Mientras sube, el botón muestra «Subiendo comprobante…» y queda deshabilitado. Si falla, el alta muestra el motivo, vibra con «Error» y ofrece **Reintentar** o **Guardar sin comprobante**. Si la app se compiló sin las variables de Cloudinary, la tarjeta del comprobante avisa que la foto solo se usa para leer el ticket, y el gasto se guarda con `receiptUrl: null`. Antes de crear el preset, la subida falló con «Upload preset not found» y el alta mostró ese error con Reintentar y Guardar sin comprobante, sin colgarse. Pendiente: probar sin conexión en el teléfono.
+Así, guardar un gasto con comprobante sin conexión no deja la pantalla colgada. Sin conexión, el gasto se guarda al instante y el aviso «El comprobante se subirá cuando vuelva la conexión» explica qué pasa ([Bonus](#bonus-4)). Con conexión, mientras sube, el botón muestra «Subiendo comprobante…» y queda deshabilitado. Si falla, el alta muestra el motivo, vibra con «Error» y ofrece **Reintentar**, **Subir más tarde** (a la cola) o **Guardar sin comprobante**. Si la app se compiló sin las variables de Cloudinary, la tarjeta del comprobante avisa que la foto solo se usa para leer el ticket, y el gasto se guarda con `receiptUrl: null`. Antes de crear el preset, la subida falló con «Upload preset not found» y el alta mostró ese error con Reintentar y Guardar sin comprobante, sin colgarse. Pendiente: probar sin conexión en el teléfono.
 
 ### Capturas y pruebas pendientes
 
@@ -286,7 +286,7 @@ Service Worker y pide los patrones de apertura, error, navegación y «Latido» 
 laboratorio, sin errores en la consola. No se crearon gastos ni se probó una vibración
 física.
 
-Desde el 27/11/2026 el Worker tiene **Workers Builds**: cada push a `STP4` se compila y publica solo. Repositorio `Niquinhoo/Programacion-3`, directorio raíz `/pwa`, build `npm run build`, deploy `npx wrangler deploy --config dist/wrangler.json`, sin preview builds y con las ocho variables `VITE_*` como variables de build.
+Desde el 27/11/2026 el Worker tiene **Workers Builds**: cada push a `STP4` se compila y publica solo. Repositorio `Niquinhoo/Programacion-3`, directorio raíz `/pwa`, build `npm run build`, deploy `npx wrangler deploy --config dist/wrangler.json` (con el Bonus pasa a ser `npx wrangler deploy`, ver [Publicar el Bonus](#publicar-el-bonus)), sin preview builds y con las ocho variables `VITE_*` como variables de build.
 
 ### Comprobaciones automáticas
 
@@ -307,3 +307,63 @@ llamadas: comprueba cuándo vibra la app, no que el equipo vibre.
 - [ ] Prueba en un Android real, con video o capturas.
 - [ ] Prueba en iPhone, si hay uno disponible, para confirmar la degradación.
 - [x] Publicar la PWA de STP4 y agregar su URL al README.
+
+## Bonus 4
+
+**Estado al 27/11/2026:** implementado y probado en Chrome de computadora en modo `localStorage`, con Cloudinary y el Worker simulados en la página. Faltan la publicación (ver [Publicar el Bonus](#publicar-el-bonus)) y la prueba en un teléfono.
+
+Se eligieron tres ideas de la consigna, que comparten la misma cola:
+
+### Cola de subida sin conexión
+
+Antes, sin conexión había que elegir entre esperar o guardar sin comprobante. Ahora el gasto se guarda igual y la foto espera:
+
+1. El alta crea el gasto con `receiptUrl: null`. Con Firestore, el id del documento se genera antes de escribir (`doc(collection(...))` y `setDoc()` en lugar de `addDoc()`), así se conoce aunque no haya conexión.
+2. El `Blob` optimizado se guarda en **IndexedDB** ([`receiptQueue.js`](pwa/src/services/receiptQueue.js)), que sobrevive al cierre de la PWA, igual que la caché de Firestore.
+3. [`useReceiptQueue`](pwa/src/hooks/useReceiptQueue.js), usado por `ExpensesProvider`, vacía la cola al abrir la app, con el evento `online` y al volver a la pestaña. Sube con `uploadReceipt()` y completa el gasto con `updateDoc()` (`updateExpense()` del Context).
+4. Mientras espera, el listado muestra la foto local con una marca azul y el detalle dice «Comprobante pendiente de subir», con **Reintentar ahora**. Si Cloudinary rechaza la foto, se conserva y se muestra el motivo.
+
+Si el gasto se elimina antes de subir la foto, la tarea se descarta. Si se elimina mientras sube, la imagen recién subida se encola para borrarse.
+
+### Cambiar o quitar el comprobante desde el detalle
+
+El detalle tiene **Cambiar comprobante** (o **Agregar comprobante**), con la misma cámara guiada o la galería, y **Quitar comprobante**. La foto nueva se optimiza igual que en el alta ([`useReceiptPhoto`](pwa/src/hooks/useReceiptPhoto.js), sin OCR) y entra en la cola: se ve al instante y se sube cuando hay conexión. [`firestore.rules`](firestore.rules) permite un `update` solo si cambia únicamente `receiptUrl`.
+
+### Borrar la imagen de Cloudinary
+
+La consigna deja fuera del alcance el borrado porque requiere una operación firmada desde un servidor. El proyecto ya tiene un servidor: el Worker de Cloudflare que publica la PWA. Se le agregó una sola ruta, `POST /api/receipts/delete` ([`worker/receipts.js`](pwa/worker/receipts.js)):
+
+| Paso | Qué hace |
+| --- | --- |
+| 1 | Valida que la URL sea del cloud `dltealb5k` y de la carpeta `expense-tracker/receipts/`, sin transformaciones |
+| 2 | Consulta Firestore por REST: si algún gasto todavía tiene esa `receiptUrl`, responde `409` y no borra |
+| 3 | Firma `public_id` y `timestamp` con el API Secret (SHA-1, como pide Cloudinary) y llama a `image/destroy` |
+
+- El **API Secret y el API Key** son secretos del Worker (`wrangler secret put`). No están en el código, en `.env`, en variables `VITE_` ni en el navegador.
+- La ruta es pública, igual que la colección (no hay Authentication). Por el paso 2 solo puede borrar comprobantes **huérfanos**: nadie puede borrar el comprobante de un gasto que existe. Para lograrlo habría que borrar antes el gasto, algo que las reglas ya permiten a cualquiera.
+- La PWA pide el borrado al eliminar un gasto, al quitar su comprobante y al reemplazarlo. El pedido pasa por la misma cola: sin conexión espera, y si Firestore todavía no confirmó la baja (`409`) se reintenta a los 15 s. Después de 8 intentos se abandona y la imagen queda en Cloudinary.
+- Sin los secretos (por ejemplo en `vite preview`), la app funciona igual y los borrados quedan en la cola.
+
+### Prueba en la computadora
+
+Con `npm run dev` sin Firestore (gastos en `localStorage`), `navigator.onLine` reemplazado y `fetch` interceptado para Cloudinary y la ruta de borrado:
+
+| Paso | Resultado |
+| --- | --- |
+| Guardar un gasto con ticket «sin conexión» | Se guardó con `receiptUrl: null`, la foto (15 KB) quedó en IndexedDB y no se intentó la subida; marca azul en el listado |
+| Volver la conexión (evento `online`) | Se subió y el gasto quedó con su `receiptUrl`; la cola quedó vacía |
+| Cambiar el comprobante desde el detalle, sin conexión | Se vio la foto nueva con «pendiente de subir» |
+| Volver la conexión | Se subió la nueva y, en el reintento, se pidió borrar la anterior |
+| Quitar el comprobante | `receiptUrl: null` y pedido de borrado de esa imagen |
+| Agregar un comprobante y eliminar el gasto | Se pidió borrar su imagen |
+
+El Worker en `npm run dev` respondió `503 not-configured` sin secretos y `404` en otras rutas de `/api/`. `npm test` cubre la cola, la ruta del Worker (validación de la URL, firma, `409` si está en uso) y `deleteReceipt()`. **No** se probó contra Cloudinary y Firestore reales ni en un teléfono.
+
+### Publicar el Bonus
+
+1. Cargar los secretos, desde `pwa/`: `npx wrangler secret put CLOUDINARY_API_KEY` y `npx wrangler secret put CLOUDINARY_API_SECRET` (Cloudinary → Settings → API Keys).
+2. En Workers Builds, cambiar el comando de deploy a `npx wrangler deploy`: con `main`, el build ya no deja `dist/wrangler.json`.
+3. Publicar [`firestore.rules`](firestore.rules) si se quiere validar el `update` (hoy `firebase.json` apunta a las reglas de prueba). Con el modo de prueba, vigente hasta el 20/12/2026, funciona sin hacerlo.
+4. Probar en el teléfono: alta en modo avión, volver a conectar, cambiar, quitar y eliminar, y revisar *Media Library*.
+
+Pendiente: video del flujo sin conexión en el teléfono.

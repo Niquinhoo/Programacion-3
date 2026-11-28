@@ -38,6 +38,7 @@ export default function NewExpenseModal({ onClose }) {
   const [doubtful, setDoubtful] = useState(new Set());
   const [saveState, setSaveState] = useState('idle'); // idle | uploading | uploadFailed | saved
   const [uploadError, setUploadError] = useState('');
+  const [queued, setQueued] = useState(false);
   const galleryInput = useRef(null);
   const systemCameraInput = useRef(null);
   const submitting = useRef(false);
@@ -84,19 +85,23 @@ export default function NewExpenseModal({ onClose }) {
     setUploadError('');
   }
 
-  function finish(expense, receiptUrl, close) {
-    addExpense({ ...expense, receiptUrl });
+  // receiptBlob: la foto queda en la cola y se sube sola cuando vuelva la conexión (Bonus 4).
+  function finish(expense, receiptUrl, close, receiptBlob) {
+    addExpense({ ...expense, receiptUrl }, { receiptBlob });
+    setQueued(Boolean(receiptBlob));
     play('saved');
     setSaveState('saved');
-    closeTimer.current = setTimeout(close, reduced ? 350 : 950);
+    closeTimer.current = setTimeout(close, receiptBlob ? (reduced ? 1400 : 1900) : (reduced ? 350 : 950));
   }
 
-  async function save(close, { withReceipt = true } = {}) {
+  async function save(close, { withReceipt = true, later = false } = {}) {
     const { error, expense } = validateExpense({ name, amount, category, notes });
     if (error) { setMessage(error); play('error'); submitting.current = false; return; }
     setMessage('');
     // Sin Cloudinary la foto solo sirve para leer el ticket: el aviso ya está en la tarjeta del comprobante.
     if (!withReceipt || !receipt || !isCloudinaryConfigured) { finish(expense, null, close); return; }
+    // Sin conexión no se intenta: el gasto se guarda ya y el comprobante espera en la cola.
+    if (later || navigator.onLine === false) { finish(expense, null, close, receipt.blob); return; }
     setSaveState('uploading');
     setUploadError('');
     upload.current = new AbortController();
@@ -105,9 +110,7 @@ export default function NewExpenseModal({ onClose }) {
       finish(expense, url, close);
     } catch (uploadFailure) {
       if (upload.current?.signal.aborted) return; // Se cerró el formulario.
-      setUploadError(uploadFailure.code === 'offline'
-        ? 'Sin conexión no se puede subir el comprobante. Reintentá cuando vuelva internet o guardá el gasto sin él.'
-        : `No se pudo subir el comprobante. ${uploadFailure.message}`);
+      setUploadError(`No se pudo subir el comprobante. ${uploadFailure.message}`);
       setSaveState('uploadFailed');
       play('error');
       submitting.current = false;
@@ -167,6 +170,7 @@ export default function NewExpenseModal({ onClose }) {
         <p>{uploadError}</p>
         <div className="upload-error-actions">
           <button type="button" className="button button-small" onClick={(event) => submit(event, close)}><Icon name="refresh" size={18} />Reintentar</button>
+          <button type="button" className="button button-small button-quiet" onClick={(event) => submit(event, close, { later: true })}>Subir más tarde</button>
           <button type="button" className="button button-small button-quiet" onClick={(event) => submit(event, close, { withReceipt: false })}>Guardar sin comprobante</button>
         </div>
       </div>}
@@ -176,7 +180,7 @@ export default function NewExpenseModal({ onClose }) {
       {message && <p className="form-message" role="alert">{message}</p>}
     </form>
 
-    {saveState === 'saved' && <div className="save-success" role="status"><StatusBurst kind="success" size={84} /><strong>Gasto guardado</strong></div>}
+    {saveState === 'saved' && <div className="save-success" role="status"><StatusBurst kind="success" size={84} /><strong>Gasto guardado</strong>{queued && <small>El comprobante se subirá cuando vuelva la conexión.</small>}</div>}
     {capturing && <ReceiptCapture
       onClose={() => setCapturing(false)}
       onCapture={(canvas) => { setCapturing(false); scanner.processCanvas(canvas); }}

@@ -8,7 +8,9 @@ service cloud.firestore {
     match /expenses/{expenseId} {
       allow read, delete: if true;
       allow create: if isValidExpense(request.resource.data);
-      allow update: if false; // La edición es parte del Bonus.
+      // Bonus 4: solo se puede cambiar o quitar el comprobante; el resto del gasto no se edita.
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['receiptUrl'])
+        && isValidReceipt(request.resource.data.get('receiptUrl', null));
     }
   }
 

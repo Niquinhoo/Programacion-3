@@ -77,3 +77,24 @@ export function getReceiptThumbnail(url, width) {
   if (!url.startsWith(DELIVERY_PREFIX) || !(size > 0)) return url;
   return url.replace('/upload/', `/upload/w_${size},q_auto,f_auto/`);
 }
+
+// Borrar en Cloudinary requiere una firma con el API Secret: la hace el Worker (worker/receipts.js), no la PWA.
+// El Worker solo borra comprobantes que ningún gasto de Firestore usa. Lanza un Error con `code`:
+// offline, network, still-referenced (un gasto todavía lo usa: reintentar más tarde), not-configured o http.
+export const DELETE_RECEIPT_ROUTE = '/api/receipts/delete';
+
+export async function deleteReceipt(url, { fetch: send = globalThis.fetch, online = globalThis.navigator?.onLine } = {}) {
+  if (online === false) throw failure('offline', 'Sin conexión: el comprobante se borrará cuando vuelva internet.');
+  let response;
+  try {
+    response = await send(DELETE_RECEIPT_ROUTE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url }) });
+  } catch (error) {
+    throw failure('network', 'No se pudo contactar al servidor para borrar el comprobante.', { cause: error });
+  }
+  const data = await response.json().catch(() => null);
+  if (response.ok) return data?.result ?? 'ok';
+  if (response.status === 409) throw failure('still-referenced', 'Un gasto todavía usa este comprobante.');
+  // 404: el Worker no tiene la ruta (por ejemplo, `vite preview`); 503: faltan los secretos.
+  if (response.status === 404 || response.status === 503) throw failure('not-configured', 'El borrado de comprobantes no está disponible en este servidor.', { status: response.status });
+  throw failure('http', data?.error ?? `El servidor respondió ${response.status}.`, { status: response.status });
+}

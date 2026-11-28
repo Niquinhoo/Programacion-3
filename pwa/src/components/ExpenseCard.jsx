@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useExpenses } from '../context/ExpensesContext.jsx';
 import { getReceiptThumbnail } from '../services/cloudinary.js';
 import { formatAmount, formatDate } from '../utils/expense.js';
 import Icon from './Icon.jsx';
@@ -13,13 +14,17 @@ const categories = {
 
 export default function ExpenseCard({ expense }) {
   const location = useLocation();
+  // Foto en la cola (sin conexión o recién cambiada): se muestra la copia local hasta que se suba.
+  const pending = useExpenses().pendingReceipts[expense.id];
   // Si la miniatura no carga (sin conexión, por ejemplo), vuelve el ícono de la categoría.
   const [failedReceipt, setFailedReceipt] = useState(null);
   const category = categories[expense.category] || categories.Otros;
   const thumbnail = expense.receiptUrl && expense.receiptUrl !== failedReceipt ? getReceiptThumbnail(expense.receiptUrl, 200) : null;
   return <li className="expense-item"><Link className="expense-card" data-vibration="open" to={`/expenses/${expense.id}`} state={{ backgroundPath: location.pathname }}>
     <span className="visually-hidden">Ver detalle de </span>
-    {thumbnail
+    {pending
+      ? <span className="expense-mark has-receipt"><img src={pending.previewUrl} alt={`Comprobante de ${expense.title}, pendiente de subir`} /><span className="receipt-pending-badge" title="Comprobante pendiente de subir"><Icon name="refresh" size={11} /></span></span>
+      : thumbnail
       ? <span className="expense-mark has-receipt"><img src={thumbnail} alt={`Comprobante de ${expense.title}`} loading="lazy" onError={() => setFailedReceipt(expense.receiptUrl)} /></span>
       : <span className="expense-mark" style={{ background: category.background, color: category.color }}><Icon name={category.icon} size={26} /></span>}
     <span className="expense-info"><strong title={expense.title}>{expense.title}</strong><span className="expense-category">{expense.category}</span></span>

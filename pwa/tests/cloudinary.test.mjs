@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getReceiptThumbnail, isCloudinaryConfigured, readCloudinaryConfig, uploadReceipt } from '../src/services/cloudinary.js';
+import { deleteReceipt, getReceiptThumbnail, isCloudinaryConfigured, readCloudinaryConfig, uploadReceipt } from '../src/services/cloudinary.js';
 
 const env = { VITE_CLOUDINARY_CLOUD_NAME: 'demo-cloud', VITE_CLOUDINARY_UPLOAD_PRESET: 'expense-tracker' };
 const SECURE_URL = 'https://res.cloudinary.com/demo-cloud/image/upload/v1700000000/receipt.jpg';
@@ -97,4 +97,19 @@ test('getReceiptThumbnail deja intactas las URLs que no son de Cloudinary y conv
   assert.equal(getReceiptThumbnail(null, 200), null);
   assert.equal(getReceiptThumbnail(undefined, 200), null);
   assert.equal(getReceiptThumbnail(SECURE_URL, 0), SECURE_URL);
+});
+
+test('deleteReceipt pide el borrado al Worker y traduce sus respuestas', async () => {
+  const { send, calls } = fakeFetch(json({ result: 'ok' }));
+  assert.equal(await deleteReceipt(SECURE_URL, { fetch: send, online: true }), 'ok');
+  assert.equal(calls[0].url, '/api/receipts/delete');
+  assert.equal(calls[0].init.method, 'POST');
+  assert.deepEqual(JSON.parse(calls[0].init.body), { url: SECURE_URL });
+
+  await assert.rejects(deleteReceipt(SECURE_URL, { fetch: send, online: false }), { code: 'offline' });
+  await assert.rejects(deleteReceipt(SECURE_URL, { fetch: fakeFetch(json({}, 409)).send, online: true }), { code: 'still-referenced' });
+  await assert.rejects(deleteReceipt(SECURE_URL, { fetch: fakeFetch(json({}, 503)).send, online: true }), { code: 'not-configured' });
+  await assert.rejects(deleteReceipt(SECURE_URL, { fetch: fakeFetch(new Response('<html>', { status: 404 })).send, online: true }), { code: 'not-configured' });
+  await assert.rejects(deleteReceipt(SECURE_URL, { fetch: fakeFetch(json({ error: 'x' }, 502)).send, online: true }), { code: 'http' });
+  await assert.rejects(deleteReceipt(SECURE_URL, { fetch: async () => { throw new TypeError('fail'); }, online: true }), { code: 'network' });
 });

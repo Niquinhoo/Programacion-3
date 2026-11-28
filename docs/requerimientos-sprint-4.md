@@ -3,7 +3,7 @@
 **Fuente:** [ExpenseTracker Sprint 4](https://programacion3.notion.site/ExpenseTracker-Sprint-4-42228c25041380f4a1ecdeb389cddfb1), consultada el 27 de noviembre de 2026.
 **Rama de trabajo:** `STP4`, creada desde `STP3` (commit `815e31d`).
 **Elección del equipo:** proyecto React (PWA), sensor o capacidad **Vibraciones**.
-**Estado:** US 5 implementada y pendiente de prueba en un teléfono ([detalle](../DISPOSITIVOS.md#sensor)). El resto está pendiente.
+**Estado:** US 2 a US 5 implementadas y pendientes de prueba en un teléfono ([detalle](../DISPOSITIVOS.md)). US 6 (Bonus): cola sin conexión, cambiar o quitar el comprobante y borrado en Cloudinary desde el Worker ([detalle](../DISPOSITIVOS.md#bonus-4)). US 1: falta registrar la planilla.
 
 Es un relevamiento completo, redactado con palabras propias. Ante cualquier
 diferencia vale la página de la cátedra. Las
