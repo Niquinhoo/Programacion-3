@@ -6,7 +6,7 @@ La rama `STP4` agrega vibración en todos los botones, con una variación según
 
 URL pública de STP4: [expense-tracker-pwa-stp4.nicotrib699.workers.dev](https://expense-tracker-pwa-stp4.nicotrib699.workers.dev). Usa la misma colección de Firestore que STP3 y es de acceso público: no cargues datos reales.
 
-Se publica a mano desde `pwa/`, con las variables `VITE_FIREBASE_*` en `.env` o en el entorno; sin ellas la versión publicada guarda solo en el dispositivo. Este Worker no tiene Workers Builds configurado, así que un push no lo actualiza.
+Se publica sola con **Workers Builds**: cada push a `STP4` compila `pwa/` con las variables `VITE_FIREBASE_*` y `VITE_CLOUDINARY_*` cargadas en Cloudflare (Settings → Build → Variables) y la despliega. Para probar en local, copiá `.env.example` a `.env` y completalo.
 
 ```sh
 npm run build

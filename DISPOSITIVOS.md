@@ -6,7 +6,7 @@ Proyecto elegido: **PWA** (`pwa/`) · Sensor: **Vibraciones** ·
 
 ## Cámara y comprobantes
 
-**Estado:** la captura, la lectura del ticket, la subida, la optimización y `receiptUrl` están integradas en el alta. Faltan las credenciales de Cloudinary y las pruebas en un teléfono. Las pruebas automáticas (`npm test`) cubren el servicio de Cloudinary, `getReceiptThumbnail()`, `fitWidth()`, `isImageFile()`, el control de calidad de la foto y el parser del ticket. La interfaz se probó en el navegador de la computadora con una cámara simulada (un `<canvas>` que dibuja un ticket); eso **no** reemplaza la prueba en un teléfono.
+**Estado:** la captura, la lectura del ticket, la subida, la optimización y `receiptUrl` están integradas en el alta. Cloudinary está configurado (cloud `dltealb5k`, preset *unsigned* `expense-tracker`, carpeta `expense-tracker/receipts`). Falta probarlo en un teléfono. El 27/11/2026, en la PWA local con Firestore real, un ticket elegido desde la galería se leyó bien (comercio, $ 3.700, Alimentos). Se subió a Cloudinary y el gasto se guardó con `receiptUrl`; la miniatura `w_200` del listado y la imagen `w_800` del detalle cargaron. El gasto de prueba se borró después; la imagen queda en Cloudinary, porque borrarla requiere una operación firmada. Las pruebas automáticas (`npm test`) cubren el servicio de Cloudinary, `getReceiptThumbnail()`, `fitWidth()`, `isImageFile()`, el control de calidad de la foto y el parser del ticket. La interfaz se probó en el navegador de la computadora con una cámara simulada (un `<canvas>` que dibuja un ticket); eso **no** reemplaza la prueba en un teléfono.
 
 ### Cámara
 
@@ -69,7 +69,7 @@ La subida necesita conexión y no hay caché local: un gasto con comprobante no 
 | Cloudinary no responde en 30 s | `timeout` | Se corta la petición y falla con un mensaje |
 | Cloudinary rechaza la subida (preset, tamaño) | `http` | Falla con el mensaje de Cloudinary |
 
-Así, guardar un gasto con comprobante sin conexión no deja la pantalla colgada. Mientras sube, el botón muestra «Subiendo comprobante…» y queda deshabilitado. Si falla, el alta muestra el motivo, vibra con «Error» y ofrece **Reintentar** o **Guardar sin comprobante**. Si la app se compiló sin las variables de Cloudinary, la tarjeta del comprobante avisa que la foto solo se usa para leer el ticket, y el gasto se guarda con `receiptUrl: null`. Pendiente: confirmarlo en el teléfono.
+Así, guardar un gasto con comprobante sin conexión no deja la pantalla colgada. Mientras sube, el botón muestra «Subiendo comprobante…» y queda deshabilitado. Si falla, el alta muestra el motivo, vibra con «Error» y ofrece **Reintentar** o **Guardar sin comprobante**. Si la app se compiló sin las variables de Cloudinary, la tarjeta del comprobante avisa que la foto solo se usa para leer el ticket, y el gasto se guarda con `receiptUrl: null`. Antes de crear el preset, la subida falló con «Upload preset not found» y el alta mostró ese error con Reintentar y Guardar sin comprobante, sin colgarse. Pendiente: probar sin conexión en el teléfono.
 
 ### Capturas y pruebas pendientes
 
@@ -286,7 +286,7 @@ Service Worker y pide los patrones de apertura, error, navegación y «Latido» 
 laboratorio, sin errores en la consola. No se crearon gastos ni se probó una vibración
 física.
 
-Este Worker no tiene Workers Builds: un push a `STP4` no lo actualiza.
+Desde el 27/11/2026 el Worker tiene **Workers Builds**: cada push a `STP4` se compila y publica solo. Repositorio `Niquinhoo/Programacion-3`, directorio raíz `/pwa`, build `npm run build`, deploy `npx wrangler deploy --config dist/wrangler.json`, sin preview builds y con las ocho variables `VITE_*` como variables de build.
 
 ### Comprobaciones automáticas
 
