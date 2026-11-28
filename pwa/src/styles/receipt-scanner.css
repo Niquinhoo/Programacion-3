@@ -71,6 +71,15 @@
 @keyframes ripple { 0% { opacity: .5; transform: scale(.9); } 100% { opacity: 0; transform: scale(1.6); } }
 @keyframes wobble { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
 
+/* Confirmación de guardado: disco lleno y tilde blanca. Termina antes de que se cierre el formulario (950 ms). */
+.save-success { background: #F3F7FC; }
+.save-success .status-success svg { animation: pop 360ms cubic-bezier(.2, .9, .3, 1.4) both; }
+.save-success .burst-ring { fill: var(--primary); stroke-dasharray: none; stroke-dashoffset: 0; animation: none; }
+/* El hueco más largo que el trazo evita que la punta redondeada se vea antes de dibujarse. */
+.save-success .burst-mark { stroke: #FFF; stroke-dasharray: 100 200; stroke-dashoffset: 101; animation: draw 260ms 180ms ease-out forwards; }
+.save-success .status-success::after { animation: ripple 480ms 320ms ease-out; }
+.save-success strong { animation: rise-in 240ms 200ms ease-out both; }
+
 /* Cámara guiada a pantalla completa */
 .capture-dialog { position: fixed; inset: 0; width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; overflow: hidden; border: 0; background: #000; color: #FFF; }
 .capture-dialog::backdrop { background: #000; }
