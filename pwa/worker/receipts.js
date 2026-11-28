@@ -148,13 +148,19 @@ export async function handleRead(request, env, send = fetch) {
       images: [`data:image/jpeg;base64,${btoa(binary)}`],
       fields: FIELDS,
     });
-    // Para calibrar la cuota con consumo real.
-    console.log('Ticket leído con IA.', usage);
     const data = { confidence: {} };
     for (const key of Object.keys(FIELDS)) {
       data[key] = answers[key]?.value ?? null;
       data.confidence[key] = answers[key]?.confidence ?? 0;
     }
+    // Para calibrar umbrales y cuota: solo índices y consumo, sin datos del ticket. null = el OCR falló.
+    const ocr = request.headers.get('x-ocr-confidence');
+    console.log('Ticket leído con IA.', JSON.stringify({
+      ocrConfidence: ocr ? Number(ocr) : null,
+      aiConfidence: data.confidence,
+      found: Object.keys(FIELDS).filter((key) => data[key] != null),
+      tokens: usage?.input_tokens ?? null,
+    }));
     return json({ data });
   } catch (error) {
     console.error('No se pudo leer el ticket con IA.', error);

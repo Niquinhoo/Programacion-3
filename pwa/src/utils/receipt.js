@@ -160,7 +160,7 @@ export async function readTicket({ ocr, ai }) {
     failure = error;
   }
   if (local?.status === 'ok') return { result: local, engine: 'ocr', confidence };
-  const remote = await ai();
+  const remote = await ai(confidence);
   if (remote) return { result: remote, engine: 'ai', confidence };
   if (local) return { result: local, engine: 'ocr', confidence };
   throw failure;

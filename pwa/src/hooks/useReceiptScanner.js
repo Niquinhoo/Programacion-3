@@ -76,10 +76,10 @@ export default function useReceiptScanner({ onResult } = {}) {
         ocr: () => recognizeReceipt(canvas, {
           onProgress: (progress) => { if (id === job.current) setScan((current) => ({ ...current, progress })); },
         }),
-        ai: async () => {
+        ai: async (ocrConfidence) => {
           if (id !== job.current) return null;
           setScan((current) => ({ ...current, message: 'Revisando el ticket con IA…' }));
-          return readReceiptWithAi(await toBlob(canvas), { getToken: getIdToken });
+          return readReceiptWithAi(await toBlob(canvas), { getToken: getIdToken, ocrConfidence });
         },
       });
       if (id !== job.current) return;

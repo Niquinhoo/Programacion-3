@@ -103,7 +103,7 @@ Cada suma es atómica (`documents:commit` con `increment`). Las reglas (`firesto
 
 ## Medición para calibrar
 
-La consola del navegador muestra `Ticket leído { engine, confidence, status }`; los logs del Worker muestran `usage`. Probar al menos 20 tickets y completar:
+La consola del navegador muestra `Ticket leído { engine, confidence, status }` en todas las lecturas. Los logs del Worker (Cloudflare → Workers → Observability, sin muestreo) guardan `ocrConfidence`, `aiConfidence`, `found` y `tokens`, solo de las lecturas que llegan a la IA: las que resuelve Tesseract no pasan por el Worker. Probar al menos 20 tickets y completar:
 
 | # | Ticket | Confianza Tesseract | Motor usado | Total correcto | Comercio correcto | Tokens |
 |---|---|---|---|---|---|---|
