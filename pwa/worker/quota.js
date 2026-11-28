@@ -9,6 +9,10 @@ export const NEURONS_PER_TOKEN = 9091 / 1_000_000; // clairic-flash: 9.091 neuro
 export const MONTHLY_OVERAGE_NEURONS = Math.floor((0.5 / 0.011) * 1000);
 // Margen para el esquema de campos, que también se cobra como tokens de entrada.
 const SCHEMA_TOKENS = 500;
+// El modelo cobra la imagen una vez por cada campo de primer nivel del pedido (FIELDS en receipts.js). Nunca más de 2.
+// La diferencia con el consumo informado se corrige después con settleQuota().
+export const IMAGE_COPIES = 2;
+export const neuronsFromTokens = (tokens) => Math.ceil(tokens * NEURONS_PER_TOKEN);
 
 const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -112,14 +116,32 @@ export function jpegSize(bytes) {
   return null;
 }
 
-// Costo estimado antes de llamar al modelo: un token por bloque de 32×32 px, más 2 marcadores y el esquema.
+// Costo estimado antes de llamar al modelo: un token por bloque de 32×32 px y 2 marcadores por copia, más el esquema.
 export function neuronsFor({ width, height }) {
-  const tokens = Math.max(64, Math.ceil(width / 32) * Math.ceil(height / 32)) + 2 + SCHEMA_TOKENS;
-  return Math.ceil(tokens * NEURONS_PER_TOKEN);
+  const imageTokens = Math.max(64, Math.ceil(width / 32) * Math.ceil(height / 32)) + 2;
+  return neuronsFromTokens(imageTokens * IMAGE_COPIES + SCHEMA_TOKENS);
 }
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;
+const utcDate = (now) => new Date(now).toISOString().slice(0, 10); // UTC, igual que el reinicio de Workers AI.
+
+// Suma neuronas (o las devuelve, si es negativo) al día y pasa al mes la parte que excede las gratis.
+// Devuelve ese excedente y el total del mes (null si no cambió).
+async function charge(neurons, env, send, now) {
+  const date = utcDate(now);
+  const [today] = await increment([{ id: `day_${date}`, by: neurons, ttl: 40 * DAY }], env, send, now);
+  const extra = Math.max(0, today - FREE_NEURONS_PER_DAY) - Math.max(0, today - neurons - FREE_NEURONS_PER_DAY);
+  if (!extra) return { extra, month: null };
+  const [month] = await increment([{ id: `month_${date.slice(0, 7)}`, by: extra, ttl: 400 * DAY }], env, send, now);
+  return { extra, month };
+}
+
+// Reemplaza lo reservado por lo que el modelo cobró de verdad. `now` es el de la reserva, para caer en el mismo día.
+export async function settleQuota({ reserved, tokens }, env, send = fetch, now = Date.now()) {
+  const difference = neuronsFromTokens(tokens) - reserved;
+  if (difference) await charge(difference, env, send, now);
+}
 
 // Reserva una lectura. Devuelve null si se puede llamar al modelo, o 'rate-limited' / 'budget-exhausted'.
 export async function takeQuota({ uid, ip, neurons }, env, send = fetch, now = Date.now()) {
@@ -135,10 +157,6 @@ export async function takeQuota({ uid, ip, neurons }, env, send = fetch, now = D
   ], env, send, now);
   if (perMinute.some((count) => count > RATE_LIMIT_PER_MINUTE)) return 'rate-limited';
 
-  const date = new Date(now).toISOString().slice(0, 10); // UTC, igual que el reinicio de Workers AI.
-  const [today] = await increment([{ id: `day_${date}`, by: neurons, ttl: 40 * DAY }], env, send, now);
-  const extra = Math.max(0, today - FREE_NEURONS_PER_DAY) - Math.max(0, today - neurons - FREE_NEURONS_PER_DAY);
-  if (!extra) return null;
-  const [month] = await increment([{ id: `month_${date.slice(0, 7)}`, by: extra, ttl: 400 * DAY }], env, send, now);
-  return month > MONTHLY_OVERAGE_NEURONS ? 'budget-exhausted' : null;
+  const { extra, month } = await charge(neurons, env, send, now);
+  return extra && month > MONTHLY_OVERAGE_NEURONS ? 'budget-exhausted' : null;
 }

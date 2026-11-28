@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createSign } from 'node:crypto';
-import { READ_ROUTE, handleRead } from '../worker/receipts.js';
-import { MONTHLY_OVERAGE_NEURONS, jpegSize, neuronsFor, takeQuota, verifyIdToken } from '../worker/quota.js';
+import { FIELDS, READ_ROUTE, handleRead } from '../worker/receipts.js';
+import { IMAGE_COPIES, MONTHLY_OVERAGE_NEURONS, jpegSize, neuronsFor, settleQuota, takeQuota, verifyIdToken } from '../worker/quota.js';
 
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1' };
@@ -45,7 +45,12 @@ test('acepta solo ID tokens de Firebase firmados y vigentes', async () => {
 test('lee el tamaño del JPEG y calcula el costo', () => {
   assert.deepEqual(jpegSize(jpeg(720, 1280)), { width: 720, height: 1280 });
   assert.equal(jpegSize(new Uint8Array([1, 2, 3])), null);
-  assert.equal(neuronsFor({ width: 720, height: 1280 }), 13);
+  assert.equal(neuronsFor({ width: 720, height: 1280 }), 22);
+});
+
+test('la imagen se cobra dos veces, el máximo, y la reserva lo sabe', () => {
+  assert.equal(Object.keys(FIELDS).length, IMAGE_COPIES);
+  assert.equal(IMAGE_COPIES, 2);
 });
 
 test('corta en 10 lecturas por minuto por usuario y por IP', async () => {
@@ -69,19 +74,28 @@ test('frena al superar US$0,50 de excedente en el mes y respeta las neuronas gra
   assert.equal(counters['month_2026-11'], MONTHLY_OVERAGE_NEURONS + 13);
 });
 
+test('ajusta la cuota al consumo real, hacia arriba o hacia abajo', async () => {
+  const now = Date.UTC(2026, 10, 28, 12);
+  const { send, counters } = fakeGoogle({ 'day_2026-11-28': 10_010, 'month_2026-11': 10 });
+  await settleQuota({ reserved: 39, tokens: 5500 }, env, send, now); // 51 neuronas
+  assert.deepEqual([counters['day_2026-11-28'], counters['month_2026-11']], [10_022, 22]);
+  await settleQuota({ reserved: 39, tokens: 1000 }, env, send, now); // 10 neuronas
+  assert.deepEqual([counters['day_2026-11-28'], counters['month_2026-11']], [9_993, 0]);
+});
+
 const request = ({ body = jpeg(720, 1280), type = 'image/jpeg', token = idToken() } = {}) => new Request(`https://app.test${READ_ROUTE}`, {
   method: 'POST', headers: { 'content-type': type, ...(token && { authorization: `Bearer ${token}` }) }, body,
 });
-function withAi(answers) {
-  const ai = { calls: 0, run: async () => { ai.calls++; return { answers, usage: {} }; } };
+function withAi(answers, usage = {}) {
+  const ai = { calls: 0, run: async () => { ai.calls++; return { answers, usage }; } };
   return { ...env, AI: ai };
 }
 
 test('lee el ticket con IA y devuelve cada campo con su confianza', async () => {
-  const response = await handleRead(request(), withAi({ title: { value: 'Coto', confidence: 0.9 }, amount: { value: 1500.5, confidence: 0.95 } }), fakeGoogle().send);
+  const response = await handleRead(request(), withAi({ amount: { value: 1500.5, confidence: 0.98 }, ticket: { value: { title: 'Coto' }, confidence: 0.55 } }), fakeGoogle().send);
   assert.deepEqual(await response.json(), { data: {
     title: 'Coto', amount: 1500.5, date: null, category: null,
-    confidence: { title: 0.9, amount: 0.95, date: 0, category: 0 },
+    confidence: { amount: 0.98, title: 0.55, category: 0.55, date: 0.55 },
   } });
 });
 
@@ -99,6 +113,20 @@ test('no llama al modelo sin sesión, con fotos inválidas, sin cuota o si Fires
   assert.equal(await status({}, fakeGoogle({ [`user_user1_${minute}`]: 10, [`user_user1_${minute + 1}`]: 10 }).send), 429);
   assert.equal(await status({}, fakeGoogle({}, { firestoreStatus: 500 }).send), 503);
   assert.equal(configured.AI.calls, 0);
+});
+
+const empty = { amount: {}, ticket: {} };
+
+test('cuenta los tokens que cobró el modelo, aunque no se pueda ajustar la cuota', async () => {
+  const day = `day_${new Date().toISOString().slice(0, 10)}`;
+  const { send, counters } = fakeGoogle();
+  await handleRead(request(), withAi(empty, { input_tokens: 4309 }), send);
+  assert.equal(counters[day], 40);
+  let commits = 0;
+  const flaky = fakeGoogle();
+  const failsOnSettle = async (url, init) => (String(url).includes(':commit') && ++commits > 2 ? new Response('', { status: 500 }) : flaky.send(url, init));
+  assert.equal((await handleRead(request(), withAi(empty, { input_tokens: 4309 }), failsOnSettle)).status, 200);
+  assert.equal(flaky.counters[day], 22);
 });
 
 test('avisa si el modelo falla', async () => {

@@ -32,7 +32,7 @@ Una lectura local es **confiable** si cumple todo:
 
 Las tres últimas se suman a la confianza porque Tesseract puede estar seguro de las letras y aun así no encontrar el total.
 
-Respuesta de la IA: sin un total mayor que cero se descarta. Si la confianza del total es menor a 0,8, o la del comercio menor a 0,6, el campo se marca para revisar.
+Respuesta de la IA: sin un total mayor que cero se descarta. El total tiene confianza propia: si es menor a 0,8 se marca para revisar. Comercio, categoría y fecha comparten una confianza: si es menor a 0,4 se marca el comercio.
 
 Umbrales: `MIN_OCR_CONFIDENCE` y `MIN_AI_CONFIDENCE` en `src/utils/receipt.js`. Todavía no se calibraron con tickets reales.
 
@@ -48,7 +48,7 @@ Umbrales: `MIN_OCR_CONFIDENCE` y `MIN_AI_CONFIDENCE` en `src/utils/receipt.js`. 
 
 Los límites solo afectan a la IA: la lectura local nunca se bloquea.
 
-Costo estimado de una foto de 720 × 1280: 13 neuronas (920 tokens de imagen + 2 + 500 de esquema). Con eso son unas 760 lecturas gratis por día y unas 3.500 más con los US$0,50. Es una estimación por fórmula: comparar con `usage` en los logs del Worker.
+Estimación inicial para una foto de 720 × 1280: 13 neuronas (920 tokens de imagen + 2 + 500 de esquema). Con eso son unas 760 lecturas gratis por día y unas 3.500 más con los US$0,50. **Esta estimación resultó baja:** la primera lectura real consumió 4.309 tokens (39,17 neuronas), unas 3 veces más. Ver [Lecturas reales](#lecturas-reales).
 
 ### Contadores en Firestore (colección `aiQuota`)
 
@@ -66,10 +66,10 @@ Cada suma es atómica (`documents:commit` con `increment`). Las reglas (`firesto
 - La ventana por minuto es fija: en el cambio de minuto pueden pasar hasta 20 lecturas seguidas.
 - El tope cuenta solo las lecturas de esta app. Las neuronas gratis son de toda la cuenta: si otro Worker usa Workers AI, el excedente real puede ser mayor. Configurar además una alerta de facturación en Cloudflare.
 - El mes del tope es el calendario en UTC, no el ciclo de facturación.
-- Se reserva el costo antes de llamar al modelo: una llamada fallida también cuenta.
+- Se reserva el costo antes de llamar al modelo y se ajusta con el consumo informado: una llamada fallida deja la reserva.
 - Las cuentas anónimas se pueden crear en cantidad; el límite por IP y el tope de gasto cubren ese caso.
 - Una red compartida (misma IP) comparte las 10 lecturas por minuto.
-- El plan gratuito de Firestore permite 20.000 escrituras por día; cada lectura con IA usa de 3 a 4. Los intentos rechazados también escriben.
+- El plan gratuito de Firestore permite 20.000 escrituras por día; cada lectura con IA usa hasta 6. Los intentos rechazados también escriben.
 - `clairic-flash` es una versión preliminar y no declara precisión en español.
 - A 720p la letra chica de tickets largos puede leerse peor.
 
@@ -91,19 +91,20 @@ Cada suma es atómica (`documents:commit` con `increment`). Las reglas (`firesto
 |---|---|
 | Foto estándar 720p | Hecho, con prueba |
 | Filtro por confianza (Tesseract → IA) | Hecho, con prueba |
-| IA `clairic-flash` en el Worker | Hecho, probado solo con modelo simulado |
-| Sesión anónima y verificación del ID token | Hecho, probado con claves simuladas |
-| Límite por usuario e IP | Hecho, probado con Firestore simulado |
+| IA `clairic-flash` en el Worker | Hecho, una lectura real |
+| Sesión anónima y verificación del ID token | Hecho, una sesión real aceptada |
+| Límite por usuario e IP | Hecho; contadores reales creados, corte probado solo simulado |
 | Tope de US$0,50 | Hecho, probado con Firestore simulado |
 | Configuración en Firebase y Cloudflare | Hecho, falta la alerta de facturación |
 | Reglas publicadas (`aiQuota` responde 403, `expenses` 200) | Hecho el 28/11/2026 |
 | Despliegue (versión `63c575c6`) con build local | Hecho el 28/11/2026; falta commit para que Workers Builds no lo pise |
-| Prueba real en el teléfono | Pendiente |
+| Prueba real en el teléfono | Primera lectura con IA correcta de punta a punta (28/11/2026) |
+| Reserva de cuota ajustada al consumo real | Hecho y con prueba; falta ver una lectura real con el cambio |
 | Calibrar umbrales | Pendiente |
 
 ## Medición para calibrar
 
-La consola del navegador muestra `Ticket leído { engine, confidence, status }` en todas las lecturas. Los logs del Worker (Cloudflare → Workers → Observability, sin muestreo) guardan `ocrConfidence`, `aiConfidence`, `found` y `tokens`, solo de las lecturas que llegan a la IA: las que resuelve Tesseract no pasan por el Worker. Probar al menos 20 tickets y completar:
+La consola del navegador muestra `Ticket leído { engine, confidence, status }` en todas las lecturas. Los logs del Worker (Cloudflare → Workers → Observability, sin muestreo) guardan `ocrConfidence`, `aiConfidence`, `found`, `reserved` y `usage`, solo de las lecturas que llegan a la IA: las que resuelve Tesseract no pasan por el Worker. Probar al menos 20 tickets y completar:
 
 | # | Ticket | Confianza Tesseract | Motor usado | Total correcto | Comercio correcto | Tokens |
 |---|---|---|---|---|---|---|
@@ -114,3 +115,66 @@ Con la tabla completa:
 - Si Tesseract acierta con confianza menor a 80, bajar el umbral (ahorra tokens).
 - Si se equivoca con 80 o más, subirlo.
 - Si la IA falla en tickets largos, subir la resolución en `fitTicket` y en los límites del Worker.
+
+## Lecturas reales
+
+Fuentes: Cloudflare → Workers → Observability, Cloudflare → Workers AI → uso, y Firestore `aiQuota`.
+
+### 1. Lectura del 28/11/2026, 13:45:43 (UTC-3)
+
+Teléfono Android con Chrome. Worker versión `9233e7af`.
+
+| Dato | Valor |
+|---|---|
+| Confianza de Tesseract | 68 de 100 (menor a 80: pasó a la IA) |
+| Respuesta | `200`, resultado `ok` |
+| Campos hallados | comercio, total, fecha y categoría |
+| Confianza del comercio | 0,889 (umbral 0,6) |
+| Confianza del total | 0,926 (umbral 0,8) |
+| Confianza de la fecha | 0,389 (sin umbral: se completa igual) |
+| Confianza de la categoría | 0,941 (sin umbral) |
+| Tamaño de la foto enviada | 251.889 bytes (JPEG) |
+| Tiempo total del Worker | 1.601 ms |
+| Tiempo de CPU | 59 ms |
+| Tokens de entrada | 4.309 |
+| Tokens de salida | 20 (no se cobran) |
+| Neuronas consumidas | 39,17 |
+| Costo equivalente | US$0,00043 (dentro de las 10.000 gratis del día) |
+| Neuronas reservadas por la cuota | 14 |
+| Contadores creados | `user_…`, `ip_…` y `day_2026-11-28` = 14; sin documento de mes (no hubo excedente) |
+| Total y comercio correctos | Sin confirmar |
+
+Consumo de Workers AI de la cuenta ese día: 39,17 neuronas, todas de esta lectura.
+
+### La cuota cuenta de menos
+
+La reserva calcula un token por bloque de 32 × 32 px más 500 de esquema (unos 1.500 para esta foto) y el modelo cobró 4.309. Causa (medida después): el modelo cobra la imagen una vez por cada campo de primer nivel; eran 4 campos, 4 copias (`usage.passes` cuenta pasos de decodificación, no copias).
+
+Con este consumo (antes de la corrección):
+
+| | Estimado antes | Con la medición |
+|---|---|---|
+| Neuronas por lectura | 13 | 39 |
+| Lecturas gratis por día | 760 | 255 |
+| Lecturas extra con US$0,50 | 3.500 | 1.160 |
+
+El contador cree que quedan neuronas gratis cuando ya se agotaron, así que **el tope de US$0,50 no se cumple**: con uso máximo todos los días el excedente real podría rondar los US$7 por mes (solo en plan Workers Paid; en el gratuito la IA se detiene al llegar a las 10.000 diarias).
+
+**Corrección (28/11/2026):** antes de llamar se reserva el costo estimado (primero 3 pasadas, hoy las 2 copias: 22 neuronas para 720 × 1280); con la respuesta, `settleQuota` suma o devuelve la diferencia con `input_tokens` y los logs guardan `reserved` y `usage` completo. Si el ajuste falla queda la reserva. El contador del 28/11 conserva las 14 de la primera lectura. Una lectura que cueste más que la reserva puede pasar el tope por esa diferencia.
+
+## Pasadas de imagen: medición del 28/11/2026
+
+Modelo real, llamado con un Worker de prueba local y dos fotos sintéticas de 720 × 1360 (una limpia y otra borrosa, con sombra y ruido). Todas las variantes leyeron bien comercio (salvo la actual en la foto mala: «EL CEIBO»), total, categoría y fecha. Tokens = copias × 924 + esquema, exacto en todos los casos.
+
+| Variante | Copias | Tokens | Neuronas | Confianza limpia | Confianza mala |
+|---|---|---|---|---|---|
+| 4 campos sueltos (anterior) | 4 | 4.309 | 39,2 | total 0,98 · comercio 0,83 · fecha 0,89 | total 0,99 · comercio 0,23 · fecha 0,88 |
+| 1 objeto con todo (descartada) | 1 | 1.252 | 11,4 | 0,30 | 0,44 |
+| 1 objeto sin fecha | 1 | 1.218 | 11,1 | 0,55 | 0,55 |
+| objeto sin fecha + fecha | 2 | 2.363 | 21,5 | 0,55 · fecha 0,89 | 0,55 · fecha 0,88 |
+| **total + objeto (comercio, categoría, fecha): en uso** | 2 | 2.242 | 20,4 | total 0,98 · resto 0,50 | total 0,99 · resto 0,67 |
+
+Con 1 copia la confianza es baja aun acertando y no sigue la calidad de la foto (la limpia puntúa menos que la mala).
+
+**Decisión (28/11/2026): 2 copias por defecto y como máximo**, con la variante «total + objeto», que recupera la confianza propia del total (una prueba controla la cantidad). Se reservan 22 neuronas para 720 × 1280 y la lectura medida cuesta unas 21: alrededor de 490 lecturas gratis por día y 2.200 más con los US$0,50.
+

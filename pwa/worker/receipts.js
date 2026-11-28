@@ -8,7 +8,7 @@
 // pueda borrar comprobantes en uso, solo acepta imágenes de la carpeta de comprobantes que ningún gasto
 // de Firestore referencia: borra huérfanos, nunca el comprobante de un gasto que existe.
 
-import { jpegSize, neuronsFor, takeQuota, verifyIdToken } from './quota.js';
+import { jpegSize, neuronsFor, settleQuota, takeQuota, verifyIdToken } from './quota.js';
 
 export const DELETE_ROUTE = '/api/receipts/delete';
 const RECEIPTS_FOLDER = 'expense-tracker/receipts/';
@@ -101,12 +101,16 @@ const QUOTA_MESSAGES = {
   'rate-limited': 'Demasiadas lecturas seguidas. Esperá un minuto.',
   'budget-exhausted': 'Se alcanzó el tope de gasto de lectura con IA.',
 };
-// Clairic es un modelo de extracción: no recibe un prompt sino campos tipados y devuelve la confianza de cada uno.
-const FIELDS = {
-  title: { type: 'text', maxLength: 40, instructions: 'Nombre del comercio impreso en el ticket' },
+// Clairic es un modelo de extracción: no recibe un prompt sino campos tipados. Cobra la imagen una vez por cada
+// campo de primer nivel. Son 2, el máximo: el total va aparte para tener su propia confianza y el resto comparte
+// un objeto. Si cambia la cantidad, actualizar IMAGE_COPIES en quota.js.
+export const FIELDS = {
   amount: { type: 'number', decimals: 2, minimum: 0, instructions: 'Total final pagado de un ticket argentino (coma decimal). No es el subtotal, el IVA, el efectivo entregado ni el vuelto' },
-  date: { type: 'date', instructions: 'Fecha de la compra, impresa como día/mes/año' },
-  category: { type: 'enum', enum: ['Alimentos', 'Transporte', 'Servicios', 'Otros'], instructions: 'Categoría del gasto' },
+  ticket: { type: 'object', instructions: 'Datos del ticket de compra argentino', properties: {
+    title: { type: 'text', maxLength: 40, instructions: 'Nombre del comercio impreso en el ticket' },
+    category: { type: 'enum', enum: ['Alimentos', 'Transporte', 'Servicios', 'Otros'], instructions: 'Categoría del gasto' },
+    date: { type: 'text', instructions: 'Fecha de la compra como DD/MM/AAAA' },
+  } },
 };
 
 export async function handleRead(request, env, send = fetch) {
@@ -132,8 +136,10 @@ export async function handleRead(request, env, send = fetch) {
   if (!size) return json({ error: 'La foto no es un JPEG válido.', code: 'bad-request' }, 400);
   if (Math.min(size.width, size.height) > MAX_SHORT_SIDE || Math.max(size.width, size.height) > MAX_LONG_SIDE) return tooLarge();
 
+  const reserved = neuronsFor(size);
+  const now = Date.now();
   try {
-    const denied = await takeQuota({ uid, ip: request.headers.get('cf-connecting-ip') ?? 'unknown', neurons: neuronsFor(size) }, env, send);
+    const denied = await takeQuota({ uid, ip: request.headers.get('cf-connecting-ip') ?? 'unknown', neurons: reserved }, env, send, now);
     if (denied) return json({ error: QUOTA_MESSAGES[denied], code: denied }, 429);
   } catch (error) {
     return unavailable(error);
@@ -148,18 +154,25 @@ export async function handleRead(request, env, send = fetch) {
       images: [`data:image/jpeg;base64,${btoa(binary)}`],
       fields: FIELDS,
     });
-    const data = { confidence: {} };
-    for (const key of Object.keys(FIELDS)) {
-      data[key] = answers[key]?.value ?? null;
-      data.confidence[key] = answers[key]?.confidence ?? 0;
+    // Si falla el ajuste queda la reserva, y la lectura igual se entrega.
+    if (usage?.input_tokens) {
+      await settleQuota({ reserved, tokens: usage.input_tokens }, env, send, now)
+        .catch((error) => console.error('No se pudo ajustar la cuota al consumo real.', error));
+    }
+    const { amount, ticket } = answers;
+    const data = { amount: amount.value ?? null, confidence: { amount: amount.confidence ?? 0 } };
+    for (const key of Object.keys(FIELDS.ticket.properties)) {
+      data[key] = ticket.value?.[key] ?? null;
+      data.confidence[key] = ticket.confidence ?? 0;
     }
     // Para calibrar umbrales y cuota: solo índices y consumo, sin datos del ticket. null = el OCR falló.
     const ocr = request.headers.get('x-ocr-confidence');
     console.log('Ticket leído con IA.', JSON.stringify({
       ocrConfidence: ocr ? Number(ocr) : null,
       aiConfidence: data.confidence,
-      found: Object.keys(FIELDS).filter((key) => data[key] != null),
-      tokens: usage?.input_tokens ?? null,
+      found: Object.keys(data.confidence).filter((key) => data[key] != null),
+      reserved,
+      usage: usage ?? null,
     }));
     return json({ data });
   } catch (error) {

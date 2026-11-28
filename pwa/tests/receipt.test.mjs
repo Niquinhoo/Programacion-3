@@ -74,6 +74,10 @@ test('convierte la respuesta de la IA en una propuesta', () => {
   });
 });
 
+test('acepta la fecha de la IA en los dos formatos', () => {
+  for (const date of ['14/11/2026', '2026/11/14', '2026-11-14']) assert.equal(fromAiReceipt({ amount: 1, date }).date, '14/11/2026');
+});
+
 test('marca lo dudoso de la IA y descarta lo inválido', () => {
   const doubtful = fromAiReceipt({ title: null, amount: 900, date: '2026-13-40', category: 'Viajes' });
   assert.deepEqual(doubtful.reasons, ['amount-guessed', 'no-title']);
