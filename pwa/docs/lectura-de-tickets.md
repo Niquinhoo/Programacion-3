@@ -212,3 +212,30 @@ Verificado con el modelo real y la misma foto, con los campos del Worker: 3 de 3
 
 Pendiente: en esta foto el comercio salió bien con confianza 0,21 y se marca para revisar (umbral 0,4). Juntar más tickets antes de moverlo.
 
+## Despliegue del 28/11/2026
+
+Workers Builds falló tres veces al clonar el repositorio (`error occurred while fetching repository`) con `c417761` y `957f0ad`. Se publicó `957f0ad` a mano con Wrangler desde una copia limpia (versión `7b177d13`), pasando `VITE_CLOUDINARY_CLOUD_NAME` y `VITE_CLOUDINARY_UPLOAD_PRESET` al build.
+
+Pendiente: revisar la conexión con GitHub en Cloudflare → Settings → Build, y quitar de las variables de build `CLOUDINARY_API_SECRET`, `VITE_CLOUDINARY_API_SECRET` y `VITE_CLOUDINARY_API_KEY`.
+
+### 3. Lectura del 28/11/2026, 14:30:36 (UTC-3): correcta
+
+Versión `7b177d13`, mismo ticket de heladería.
+
+| Dato | Valor |
+|---|---|
+| Confianza de Tesseract | 65 |
+| Respuesta | `200` en 1.809 ms (CPU 17 ms) |
+| Confianza del total | 0,97 |
+| Confianza de comercio, categoría y fecha | 0,30 (se marca el comercio para revisar) |
+| Tokens | 1.725 de entrada (660 imagen, 405 esquema), 52 de salida |
+| Neuronas | unas 16; reserva 18 |
+| Resultado según la persona | Lo leyó bien |
+
+## Primera foto perdida
+
+En esa prueba la primera carga de la foto no hizo nada y hubo que repetirla; los logs muestran un solo pedido, o sea que el primero no llegó al Worker. Causa probable (sin reproducir en el teléfono): con `registerType: 'autoUpdate'` la PWA recargaba la página apenas se activaba una versión nueva, y esa fue la primera apertura después de un despliegue.
+
+**Corrección:** `registerType: 'prompt'` y `applyWhenIdle()`: la versión nueva espera a que no haya formulario ni cámara abiertos. El cambio rige a partir de la versión que ya lo incluye; para tomarla hay que cerrar la app y volver a abrirla.
+
+`checks/offline.mjs` pasa el arranque y el alta sin conexión pero falla al final porque todavía espera que el gasto desaparezca al recargar (comportamiento anterior a Firestore).

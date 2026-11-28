@@ -175,7 +175,7 @@ export default function NewExpenseModal({ onClose }) {
         </div>
       </div>}
       <button className="button action-button" type="submit" data-vibration="none" disabled={busy} aria-busy={saveState === 'uploading'}>
-        {saveState === 'uploading' ? <><span className="button-spinner" aria-hidden="true" /><span>Subiendo comprobante…</span></> : <><span>Guardar</span><Icon name="arrow-forward" size={22} /></>}
+        {saveState === 'uploading' ? <><span className="button-spinner" aria-hidden="true" /><span>Subiendo comprobante…</span></> : <><svg className="save-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg><span>Guardar</span></>}
       </button>
       {message && <p className="form-message" role="alert">{message}</p>}
     </form>
