@@ -30,6 +30,8 @@ test('el comercio es la primera línea con texto que no es un dato fiscal', () =
   assert.equal(findMerchant(['C.U.I.T. 30-12345678-9', 'SUPERMERCADO LA ESQUINA', 'Av. Siempre Viva 123']), 'Supermercado La Esquina');
   assert.equal(findMerchant(['12/11/2026 10:32', '#### ****']), null);
   assert.equal(findMerchant(['C.U.I.T. 30-71234567-8', 'Alfajor triple $ 1.900,00', 'Agua 500ml 1.200,00']), null);
+  assert.equal(findMerchant(['Fecha 27/11/26', 'Cafe con leche 2.500 00', 'Medialunas 1200 00']), null);
+  assert.equal(findMerchant(['KIOSCO 24 HS', 'Alfajor 900 00']), 'Kiosco 24 Hs');
 });
 
 test('propone la categoría por palabras clave', () => {

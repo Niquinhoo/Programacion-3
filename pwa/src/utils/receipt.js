@@ -60,7 +60,8 @@ const titleCase = (value) => value.toLowerCase().replace(/(^|[\s.-])(\p{L})/gu, 
 export function findMerchant(lines) {
   for (const line of lines.slice(0, 8)) {
     // Una línea con precio es un producto, no el comercio.
-    if (/\$|\d[.,]\d{2}/.test(line)) continue;
+    // El OCR a veces lee la coma decimal como espacio («2.500 00»): también cuenta como precio.
+    if (/\$|\d[.,]\d{2}|\d{1,3}\.\d{3}|\d[.,\s]\d{2}\s*$/.test(line)) continue;
     const clean = line.replace(/[^\p{L}\d\s&.'-]/gu, ' ').replace(/\s+/g, ' ').trim();
     const letters = (clean.match(/\p{L}/gu) || []).length;
     if (letters < 3 || letters / clean.replace(/\s/g, '').length < 0.6) continue;
