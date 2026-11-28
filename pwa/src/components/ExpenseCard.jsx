@@ -19,7 +19,7 @@ export default function ExpenseCard({ expense }) {
   // Si la miniatura no carga (sin conexión, por ejemplo), vuelve el ícono de la categoría.
   const [failedReceipt, setFailedReceipt] = useState(null);
   const category = categories[expense.category] || categories.Otros;
-  const thumbnail = expense.receiptUrl && expense.receiptUrl !== failedReceipt ? getReceiptThumbnail(expense.receiptUrl, 200) : null;
+  const thumbnail = expense.receiptUrl && expense.receiptUrl !== failedReceipt ? getReceiptThumbnail(expense.receiptUrl, 144, 144) : null;
   return <li className="expense-item"><Link className="expense-card" data-vibration="open" to={`/expenses/${expense.id}`} state={{ backgroundPath: location.pathname }}>
     <span className="visually-hidden">Ver detalle de </span>
     {pending

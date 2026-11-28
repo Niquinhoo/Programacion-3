@@ -4,7 +4,7 @@ import useVibration from './useVibration.js';
 
 const toBlob = (canvas) => new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No se pudo procesar la foto.'))), 'image/jpeg', 0.92));
 
-// Foto para cambiar el comprobante desde el detalle: igual que en el alta (1200 px, JPEG 0,6), pero sin OCR,
+// Foto para cambiar el comprobante desde el detalle: igual que en el alta (1200 px, WebP 0,6), pero sin OCR,
 // porque el gasto ya tiene sus datos. Devuelve el Blob optimizado a onPhoto; la pantalla no toca canvas ni archivos.
 export default function useReceiptPhoto({ onPhoto }) {
   const { play } = useVibration();

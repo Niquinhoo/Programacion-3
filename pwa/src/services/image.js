@@ -1,4 +1,4 @@
-// Optimización de la foto antes de subirla: ancho máximo, JPEG liviano y sin agrandar.
+// Optimización de la foto antes de subirla: ancho máximo, WebP liviano y sin agrandar.
 // Usa <canvas> y toBlob() del navegador, sin librerías.
 
 function failure(code, message, extra = {}) {
@@ -37,7 +37,17 @@ async function decode(blob) {
   }
 }
 
-// Redimensiona solo si hace falta y exporta JPEG. Devuelve el blob y los pesos antes y después.
+// Exporta WebP. Un navegador que no sabe codificarlo (Safari) no falla: devuelve PNG, más pesado.
+// En ese caso se sube JPEG y la conversión a WebP queda en manos de Cloudinary.
+export async function encodeCanvas(canvas, quality) {
+  const encode = (type) => new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+  const webp = await encode('image/webp');
+  const blob = webp?.type === 'image/webp' ? webp : await encode('image/jpeg');
+  if (!blob) throw failure('encode', 'No se pudo comprimir la imagen.');
+  return blob;
+}
+
+// Redimensiona solo si hace falta y exporta con encodeCanvas(). Devuelve el blob y los pesos antes y después.
 export async function optimizeImage(fileOrBlob, { maxWidth = 1200, quality = 0.6 } = {}) {
   const decoded = await decode(fileOrBlob);
   try {
@@ -49,12 +59,11 @@ export async function optimizeImage(fileOrBlob, { maxWidth = 1200, quality = 0.6
     const context = canvas.getContext('2d');
     if (!context) throw failure('encode', 'No se pudo preparar la imagen para comprimirla.');
     context.imageSmoothingQuality = 'high';
-    // JPEG no tiene transparencia: el fondo queda blanco en lugar de negro.
+    // El respaldo JPEG no tiene transparencia: el fondo queda blanco en lugar de negro.
     context.fillStyle = '#FFF';
     context.fillRect(0, 0, width, height);
     context.drawImage(decoded.source, 0, 0, width, height);
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
-    if (!blob) throw failure('encode', 'No se pudo comprimir la imagen.');
+    const blob = await encodeCanvas(canvas, quality);
     return { blob, width, height, originalBytes: fileOrBlob.size, optimizedBytes: blob.size };
   } finally {
     decoded.release();

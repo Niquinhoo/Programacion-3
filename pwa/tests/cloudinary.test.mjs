@@ -86,8 +86,9 @@ test('cancelar desde la pantalla corta la subida con code aborted', async () => 
 });
 
 test('getReceiptThumbnail agrega la transformación justo después de /upload/', () => {
-  assert.equal(getReceiptThumbnail(SECURE_URL, 200), 'https://res.cloudinary.com/demo-cloud/image/upload/w_200,q_auto,f_auto/v1700000000/receipt.jpg');
-  assert.equal(getReceiptThumbnail(SECURE_URL, 800), 'https://res.cloudinary.com/demo-cloud/image/upload/w_800,q_auto,f_auto/v1700000000/receipt.jpg');
+  assert.equal(getReceiptThumbnail(SECURE_URL, 200), 'https://res.cloudinary.com/demo-cloud/image/upload/c_limit,w_200,q_auto,f_webp/v1700000000/receipt.jpg');
+  assert.equal(getReceiptThumbnail(SECURE_URL, 800), 'https://res.cloudinary.com/demo-cloud/image/upload/c_limit,w_800,q_auto,f_webp/v1700000000/receipt.jpg');
+  assert.equal(getReceiptThumbnail(SECURE_URL, 144, 144), 'https://res.cloudinary.com/demo-cloud/image/upload/c_fill,w_144,h_144,q_auto,f_webp/v1700000000/receipt.jpg');
 });
 
 test('getReceiptThumbnail deja intactas las URLs que no son de Cloudinary y convierte null en null', () => {

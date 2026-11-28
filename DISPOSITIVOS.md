@@ -6,7 +6,7 @@ Proyecto elegido: **PWA** (`pwa/`) · Sensor: **Vibraciones** ·
 
 ## Cámara y comprobantes
 
-**Estado:** la captura, la lectura del ticket, la subida, la optimización y `receiptUrl` están integradas en el alta. Cloudinary está configurado (cloud `dltealb5k`, preset *unsigned* `expense-tracker`, carpeta `expense-tracker/receipts`). Falta probarlo en un teléfono. El 27/11/2026, en la PWA local con Firestore real, un ticket elegido desde la galería se leyó bien (comercio, $ 3.700, Alimentos). Se subió a Cloudinary y el gasto se guardó con `receiptUrl`; la miniatura `w_200` del listado y la imagen `w_800` del detalle cargaron. El gasto de prueba se borró después; la imagen queda en Cloudinary, porque borrarla requiere una operación firmada. Las pruebas automáticas (`npm test`) cubren el servicio de Cloudinary, `getReceiptThumbnail()`, `fitWidth()`, `isImageFile()`, el control de calidad de la foto y el parser del ticket. La interfaz se probó en el navegador de la computadora con una cámara simulada (un `<canvas>` que dibuja un ticket); eso **no** reemplaza la prueba en un teléfono.
+**Estado:** la captura, la lectura del ticket, la subida, la optimización y `receiptUrl` están integradas en el alta. Cloudinary está configurado (cloud `dltealb5k`, preset *unsigned* `expense-tracker`, carpeta `expense-tracker/receipts`). Falta probarlo en un teléfono. El 27/11/2026, en la PWA local con Firestore real, un ticket elegido desde la galería se leyó bien (comercio, $ 3.700, Alimentos). Se subió a Cloudinary y el gasto se guardó con `receiptUrl`; la miniatura `w_200` (la transformación de ese día) del listado y la imagen `w_800` del detalle cargaron. El gasto de prueba se borró después; la imagen queda en Cloudinary, porque borrarla requiere una operación firmada. Las pruebas automáticas (`npm test`) cubren el servicio de Cloudinary, `getReceiptThumbnail()`, `fitWidth()`, `isImageFile()`, el control de calidad de la foto y el parser del ticket. La interfaz se probó en el navegador de la computadora con una cámara simulada (un `<canvas>` que dibuja un ticket); eso **no** reemplaza la prueba en un teléfono.
 
 ### Cámara
 
@@ -44,19 +44,43 @@ La consigna deja el OCR fuera del alcance; es un agregado del equipo. Se usa **T
 [`optimizeImage()`](pwa/src/services/image.js) redimensiona con `<canvas>` y exporta con `toBlob()`:
 
 - Ancho máximo de 1200 px, con la proporción original. Una foto más chica no se agranda (`fitWidth()`).
-- JPEG con calidad 0,6, sobre fondo blanco, porque JPEG no tiene transparencia.
+- WebP con calidad 0,6. Si el navegador no codifica WebP desde `<canvas>` (Safari), se exporta JPEG sobre fondo blanco y Cloudinary lo convierte: para eso el preset debe tener el formato `webp`.
 - Peso antes y después: pendiente de medir en el teléfono.
 
 ### Subida a Cloudinary y gasto
 
 [`cloudinary.js`](pwa/src/services/cloudinary.js) es el único archivo que habla con Cloudinary:
 
-- `uploadReceipt(blob)` arma un `FormData` con el archivo (`receipt.jpg`) y el preset `expense-tracker`, en modo *unsigned*. Hace `POST` a `https://api.cloudinary.com/v1_1/<cloud>/image/upload` y devuelve `secure_url`.
+- `uploadReceipt(blob)` arma un `FormData` con el archivo (`receipt.webp`, o `receipt.jpg` en el respaldo) y el preset `expense-tracker`, en modo *unsigned*. Hace `POST` a `https://api.cloudinary.com/v1_1/<cloud>/image/upload` y devuelve `secure_url`.
 - El Cloud Name y el preset salen de `VITE_CLOUDINARY_CLOUD_NAME` y `VITE_CLOUDINARY_UPLOAD_PRESET` ([`.env.example`](pwa/.env.example)). La PWA no usa la API Key ni el API Secret.
 - `secure_url` se guarda como `receiptUrl` en el documento del gasto, junto con el resto de los campos. Firestore recibe solo la URL, nunca la imagen ni base64.
 - Un gasto sin comprobante guarda `receiptUrl: null`. Los gastos anteriores no tienen el campo y se tratan igual.
-- `getReceiptThumbnail(url, ancho)` agrega `w_<ancho>,q_auto,f_auto` después de `/upload/`: 200 px en el listado y 800 px en el detalle. El visor a pantalla completa abre la versión guardada, optimizada a 1200 px de ancho como máximo.
+- `getReceiptThumbnail(url, ancho, alto)` agrega la transformación después de `/upload/` y pide siempre WebP (`q_auto,f_webp`): recorte de 144×144 en el listado (`c_fill`), 800 px de ancho en el detalle y 1200 px en el visor a pantalla completa (`c_limit`, sin agrandar).
 - [`firestore.rules`](firestore.rules) admite `receiptUrl` como campo opcional: `null` o una URL que empiece con `https://res.cloudinary.com/`, de hasta 500 caracteres. Con el [Bonus](#bonus-4) también permite editar un gasto, pero solo su `receiptUrl`. Está en el repositorio, pero las reglas **no se publicaron**: hoy rige el modo de prueba.
+
+#### Preset de Cloudinary
+
+Configuración de `expense-tracker` desde el 28/11/2026 (Settings → Upload → Upload presets):
+
+| Pestaña | Opción | Valor | Para qué |
+| --- | --- | --- | --- |
+| General | Signing mode | Unsigned | La PWA sube sin API Secret |
+| General | Asset folder | `expense-tracker/receipts` | Orden en *Media Library*; por sí sola no cambia la URL |
+| General | Prepend a path to the public ID | Use the initial asset folder path | La carpeta queda en el `public_id` y en la URL, como exige el Worker |
+| Optimize and Deliver | Format | `webp` | Todo comprobante nuevo se guarda en WebP, aunque llegue en JPEG |
+
+**Error corregido el 28/11/2026:** el preset no anteponía la carpeta al `public_id`. Las URLs guardadas no incluían `expense-tracker/receipts/` y el Worker rechazaba el borrado con `400`; los tests no lo detectaban porque usan URLs de ejemplo con la carpeta. Los comprobantes subidos antes del cambio conservan su URL: se siguen viendo, pero el Worker no puede borrarlos y hay que eliminarlos a mano en *Media Library*. Los que ya estaban en JPEG se entregan en WebP por la transformación de la URL.
+
+#### Peso de las versiones entregadas
+
+Medido el 28/11/2026 con `curl` sobre dos comprobantes subidos en JPEG antes del cambio:
+
+| Comprobante | Guardado (JPEG) | Listado, 144×144 WebP | Detalle, hasta 800 px WebP |
+| --- | --- | --- | --- |
+| 1 | 87,3 KB | 3,2 KB | 87,0 KB |
+| 2 | 19,0 KB | 1,9 KB | 16,5 KB |
+
+La mejora está en el listado; en el detalle depende de la foto.
 
 ### Sin conexión
 

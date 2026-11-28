@@ -95,7 +95,7 @@ export default function ExpenseDetailScreen() {
         {/* React reenvía el cancel del visor al sheet y su onCancel lo cerraría: se corta acá, así Escape solo cierra el visor. */}
         {hasReceipt && <dialog ref={viewer} className="receipt-viewer" aria-label="Comprobante completo" onCancel={(event) => event.stopPropagation()} onClick={(event) => { if (event.target === event.currentTarget) { play('close'); event.currentTarget.close(); } }}>
           <button type="button" className="icon-button receipt-close" data-vibration="close" aria-label="Cerrar comprobante" onClick={() => viewer.current.close()}><Icon name="close" size={22} /></button>
-          {receiptFailed ? <p className="receipt-fallback" role="status">No se pudo cargar el comprobante.</p> : <img src={pending?.previewUrl ?? expense.receiptUrl} alt={`Comprobante de ${expense.title}`} loading="lazy" onError={() => { if (!pending) setFailedReceipt(expense.receiptUrl); }} />}
+          {receiptFailed ? <p className="receipt-fallback" role="status">No se pudo cargar el comprobante.</p> : <img src={pending?.previewUrl ?? getReceiptThumbnail(expense.receiptUrl, 1200)} alt={`Comprobante de ${expense.title}`} loading="lazy" onError={() => { if (!pending) setFailedReceipt(expense.receiptUrl); }} />}
         </dialog>}
       </section>
       {capturing && <ReceiptCapture

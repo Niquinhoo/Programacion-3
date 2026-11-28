@@ -42,7 +42,7 @@ export async function uploadReceipt(blob, { signal, fetch: send = globalThis.fet
   if (signal?.aborted) throw failure('aborted', 'La subida del comprobante se canceló.');
 
   const form = new FormData();
-  form.append('file', blob, 'receipt.jpg');
+  form.append('file', blob, blob.type === 'image/webp' ? 'receipt.webp' : 'receipt.jpg');
   form.append('upload_preset', uploadPreset);
 
   // La cancelación de la pantalla y el timeout cortan la misma petición.
@@ -79,13 +79,15 @@ export async function uploadReceipt(blob, { signal, fetch: send = globalThis.fet
   }
 }
 
-// Pide a Cloudinary una versión chica y liviana: la transformación va justo después de /upload/.
+// Pide a Cloudinary una versión WebP al tamaño de la pantalla: la transformación va justo después de /upload/.
+// Con `height` recorta a esa medida exacta (miniatura cuadrada); sin él solo achica, nunca agranda.
 // Las URLs que no son de Cloudinary se devuelven tal cual, y null queda en null.
-export function getReceiptThumbnail(url, width) {
+export function getReceiptThumbnail(url, width, height) {
   if (typeof url !== 'string' || !url) return null;
   const size = Math.round(width);
   if (!url.startsWith(DELIVERY_PREFIX) || !(size > 0)) return url;
-  return url.replace('/upload/', `/upload/w_${size},q_auto,f_auto/`);
+  const crop = height > 0 ? `c_fill,w_${size},h_${Math.round(height)}` : `c_limit,w_${size}`;
+  return url.replace('/upload/', `/upload/${crop},q_auto,f_webp/`);
 }
 
 // Borrar en Cloudinary requiere una firma con el API Secret: la hace el Worker (worker/receipts.js), no la PWA.
