@@ -310,7 +310,7 @@ llamadas: comprueba cuándo vibra la app, no que el equipo vibre.
 
 ## Bonus 4
 
-**Estado al 27/11/2026:** implementado y probado en Chrome de computadora en modo `localStorage`, con Cloudinary y el Worker simulados en la página. Faltan la publicación (ver [Publicar el Bonus](#publicar-el-bonus)) y la prueba en un teléfono.
+**Estado al 28/11/2026:** publicado y probado en Chrome de computadora en modo `localStorage`, con Cloudinary y el Worker simulados en la página. En producción, la ruta de borrado tiene sus secretos y respondió bien (ver [Publicar el Bonus](#publicar-el-bonus)). Falta la prueba en un teléfono.
 
 Se eligieron tres ideas de la consigna, que comparten la misma cola:
 
@@ -365,5 +365,9 @@ El Worker en `npm run dev` respondió `503 not-configured` sin secretos y `404` 
 2. En Workers Builds, cambiar el comando de deploy a `npx wrangler deploy`: con `main`, el build ya no deja `dist/wrangler.json`.
 3. Publicar [`firestore.rules`](firestore.rules) si se quiere validar el `update` (hoy `firebase.json` apunta a las reglas de prueba). Con el modo de prueba, vigente hasta el 20/12/2026, funciona sin hacerlo.
 4. Probar en el teléfono: alta en modo avión, volver a conectar, cambiar, quitar y eliminar, y revisar *Media Library*.
+
+Hecho el 28/11/2026: Workers Builds usa `npx wrangler deploy` y el Worker tiene `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET` como secretos. En producción, `POST /api/receipts/delete` respondió `400` con una URL ajena y `200 {"result":"not found"}` con un comprobante inexistente de la carpeta: Firestore no lo encontró en uso y Cloudinary aceptó la firma. Las firestore.rules siguen sin publicarse.
+
+**Incidente del 28/11/2026.** La versión publicada a las 01:42 UTC incluyó en el JavaScript público la API Key y el API Secret de Cloudinary. Habían quedado como variables de build con prefijo `VITE_`, y `cloudinary.js` usaba el objeto `import.meta.env` completo, así que Vite incrustó todas las `VITE_`. Se corrigió el código para leer solo el Cloud Name y el preset (commit `8b15594`). Se comprobó que la versión siguiente ya no contiene la clave y se rotó la clave en Cloudinary. El secreto nunca estuvo en el historial de git. Regla: una clave privada nunca lleva el prefijo `VITE_`.
 
 Pendiente: video del flujo sin conexión en el teléfono.
