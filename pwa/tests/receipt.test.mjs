@@ -95,6 +95,9 @@ test('usa la IA solo cuando el OCR no es confiable', async () => {
   assert.equal((await readTicket({ ocr: async () => ({ text, confidence: 79 }), ai })).engine, 'ai');
   assert.equal((await readTicket({ ocr: async () => { throw new Error('sin modelo'); }, ai })).engine, 'ai');
   const sinIa = async () => null;
-  assert.equal((await readTicket({ ocr: async () => ({ text, confidence: 79 }), ai: sinIa })).result.status, 'review');
+  const sinRespuesta = await readTicket({ ocr: async () => ({ text, confidence: 79 }), ai: sinIa });
+  assert.equal(sinRespuesta.result.status, 'review');
+  assert.equal(sinRespuesta.aiFailed, true);
+  assert.ok(!(await readTicket({ ocr: async () => ({ text, confidence: 80 }), ai: sinIa })).aiFailed);
   await assert.rejects(readTicket({ ocr: async () => { throw new Error('sin modelo'); }, ai: sinIa }), /sin modelo/);
 });

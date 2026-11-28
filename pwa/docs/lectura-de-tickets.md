@@ -1,6 +1,6 @@
 # Lectura de tickets: diseño, límites y avance
 
-Rama `STP4`. Última actualización: 28/11/2026.
+Rama `STP4` (publica sola con Workers Builds), integrada en `main`. Última actualización: 28/11/2026.
 
 ## Cómo se lee un ticket
 
@@ -177,4 +177,38 @@ Modelo real, llamado con un Worker de prueba local y dos fotos sintéticas de 72
 Con 1 copia la confianza es baja aun acertando y no sigue la calidad de la foto (la limpia puntúa menos que la mala).
 
 **Decisión (28/11/2026): 2 copias por defecto y como máximo**, con la variante «total + objeto», que recupera la confianza propia del total (una prueba controla la cantidad). Se reservan 22 neuronas para 720 × 1280 y la lectura medida cuesta unas 21: alrededor de 490 lecturas gratis por día y 2.200 más con los US$0,50.
+
+### 2. Lectura del 28/11/2026, 13:58:56 (UTC-3): la IA no respondió
+
+Android con Chrome, Worker versión `08c57918` (2 copias). Ticket térmico en la mano sobre fondo oscuro, legible.
+
+| Dato | Valor |
+|---|---|
+| Confianza de Tesseract | 65 de 100 |
+| Foto | 720 × 960, 82.439 bytes |
+| Resultado | `canceled` a los 14.932 ms: la PWA corta a los 15 s y quedó la lectura de Tesseract (mala) |
+| Tiempo de CPU | 14 ms (el resto fue espera del modelo) |
+| Cuota | reservó 18 neuronas, sin ajuste ni log de la lectura (el Worker se canceló) |
+| Consumo real del pedido | No se pudo aislar |
+
+Reproducción con la misma foto (modelo real, Worker local):
+
+| Variante | Tiempo | Total | Comercio | Fecha | Tokens |
+|---|---|---|---|---|---|
+| En producción (fecha `text` sin largo máximo) | sin respuesta en 90 s | — | — | — | — |
+| Fecha con `maxLength: 10` | 1,1 s | 11.700 (0,97) | D AMORE (0,21) | 14/11/26 | 1.725 |
+| Sin fecha en el objeto | 0,7 s | 11.700 (0,97) | D AMORE (0,22) | — | 1.680 |
+| 4 campos sueltos (anterior) | 0,5 s | 11.700 (0,97) | D AMORE PLAZA DE LOS NINOS (0,52) | 14/11/26 (0,74) | 3.253 |
+
+Causa probable: el campo de fecha, pedido como DD/MM/AAAA y sin largo máximo, no termina de generarse cuando el ticket trae el año con dos cifras. Con `maxLength: 10` responde.
+
+**Corrección (28/11/2026):**
+
+- La fecha tiene `maxLength: 10` y una prueba exige largo máximo en todo campo `text`.
+- El Worker corta al modelo a los 10 s, responde `502` y registra `ocrConfidence` y `reserved`. Queda la reserva en la cuota: el consumo de un pedido cortado no se conoce.
+- Si la IA no responde, la PWA avisa «La IA no respondió; esta es la lectura del teléfono».
+
+Verificado con el modelo real y la misma foto, con los campos del Worker: 3 de 3 respuestas en 1,1 a 1,2 s (total 11.700, D AMORE, 14/11/26, 1.725 tokens, unas 16 neuronas).
+
+Pendiente: en esta foto el comercio salió bien con confianza 0,21 y se marca para revisar (umbral 0,4). Juntar más tickets antes de moverlo.
 

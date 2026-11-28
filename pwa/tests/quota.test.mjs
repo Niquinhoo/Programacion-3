@@ -129,6 +129,16 @@ test('cuenta los tokens que cobró el modelo, aunque no se pueda ajustar la cuot
   assert.equal(flaky.counters[day], 22);
 });
 
+test('todo campo de texto que se le pide al modelo tiene largo máximo', () => {
+  const specs = Object.values(FIELDS).flatMap((field) => [field, ...Object.values(field.properties ?? {})]);
+  for (const spec of specs.filter((s) => s.type === 'text')) assert.ok(spec.maxLength > 0, spec.instructions);
+});
+
+test('si el modelo no responde, el Worker corta y devuelve un error', async () => {
+  const stuck = { ...env, AI: { run: () => new Promise(() => {}) } };
+  assert.equal((await handleRead(request(), stuck, fakeGoogle().send, 20)).status, 502);
+});
+
 test('avisa si el modelo falla', async () => {
   assert.equal((await handleRead(request(), withAi(undefined), fakeGoogle().send)).status, 502);
 });

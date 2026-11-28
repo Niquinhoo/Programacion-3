@@ -109,11 +109,21 @@ export const FIELDS = {
   ticket: { type: 'object', instructions: 'Datos del ticket de compra argentino', properties: {
     title: { type: 'text', maxLength: 40, instructions: 'Nombre del comercio impreso en el ticket' },
     category: { type: 'enum', enum: ['Alimentos', 'Transporte', 'Servicios', 'Otros'], instructions: 'Categoría del gasto' },
-    date: { type: 'text', instructions: 'Fecha de la compra como DD/MM/AAAA' },
+    // Todo texto necesita largo máximo: sin él, una fecha con año de dos cifras dejó al modelo sin responder.
+    date: { type: 'text', maxLength: 10, instructions: 'Fecha de la compra como DD/MM/AAAA' },
   } },
 };
 
-export async function handleRead(request, env, send = fetch) {
+// Menor que los 15 s que espera la PWA: así el Worker llega a responder y a dejar registrado el fallo.
+export const AI_TIMEOUT_MS = 10_000;
+
+function withTimeout(promise, ms) {
+  let timer;
+  const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`El modelo no respondió en ${ms} ms.`)), ms); });
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+}
+
+export async function handleRead(request, env, send = fetch, timeoutMs = AI_TIMEOUT_MS) {
   if (request.method !== 'POST') return json({ error: 'Usá POST.' }, 405);
   const configured = env.AI && env.FIREBASE_PROJECT_ID && env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY;
   if (!configured) return json({ error: 'La lectura con IA no está configurada en el Worker.', code: 'not-configured' }, 503);
@@ -148,12 +158,12 @@ export async function handleRead(request, env, send = fetch) {
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   try {
-    const { answers, usage } = await env.AI.run(AI_MODEL, {
+    const { answers, usage } = await withTimeout(env.AI.run(AI_MODEL, {
       model: 'clairic-flash',
       state: '',
       images: [`data:image/jpeg;base64,${btoa(binary)}`],
       fields: FIELDS,
-    });
+    }), timeoutMs);
     // Si falla el ajuste queda la reserva, y la lectura igual se entrega.
     if (usage?.input_tokens) {
       await settleQuota({ reserved, tokens: usage.input_tokens }, env, send, now)
@@ -176,7 +186,7 @@ export async function handleRead(request, env, send = fetch) {
     }));
     return json({ data });
   } catch (error) {
-    console.error('No se pudo leer el ticket con IA.', error);
+    console.error('No se pudo leer el ticket con IA.', JSON.stringify({ ocrConfidence: request.headers.get('x-ocr-confidence'), reserved }), error);
     return json({ error: 'No se pudo leer el ticket.', code: 'upstream' }, 502);
   }
 }

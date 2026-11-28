@@ -72,7 +72,7 @@ export default function useReceiptScanner({ onResult } = {}) {
       // La galería no pasa por el recuadro guía: se controla la calidad acá.
       const quality = source === 'camera' ? { ok: true } : checkCanvas(canvas);
       setScan((current) => ({ ...current, message: 'Leyendo el ticket…' }));
-      const { result, engine, confidence } = await readTicket({
+      const { result, engine, confidence, aiFailed } = await readTicket({
         ocr: () => recognizeReceipt(canvas, {
           onProgress: (progress) => { if (id === job.current) setScan((current) => ({ ...current, progress })); },
         }),
@@ -91,7 +91,9 @@ export default function useReceiptScanner({ onResult } = {}) {
         review: quality.ok ? 'Leímos el ticket con dudas: revisá los campos marcados.' : `Leímos el ticket, pero la foto no es buena (${quality.message.split(':')[0].toLowerCase()}): revisá los campos marcados.`,
         failed: 'No encontramos el total. Probá con otra foto o cargalo a mano: el comprobante igual queda adjunto.',
       }[result.status];
-      setScan({ status: result.status, progress: 1, result, message });
+      // Que se sepa que lo que se ve es solo la lectura del teléfono.
+      const notice = aiFailed ? 'La IA no respondió; esta es la lectura del teléfono. ' : '';
+      setScan({ status: result.status, progress: 1, result, message: notice + message });
       onResultRef.current?.(result);
       play({ ok: 'scanned', review: 'review', failed: 'scanFailed' }[result.status]);
     } catch (error) {
