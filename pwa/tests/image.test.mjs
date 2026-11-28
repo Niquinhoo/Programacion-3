@@ -30,3 +30,11 @@ test('encodeCanvas exporta WebP y cae a JPEG si el navegador no lo codifica', as
   assert.equal((await encodeCanvas(fakeCanvas(['image/jpeg']), 0.6)).type, 'image/jpeg');
   await assert.rejects(encodeCanvas({ toBlob: (done) => done(null) }, 0.6), { code: 'encode' });
 });
+
+test('lleva las fotos de ticket a 720p sin agrandarlas', async () => {
+  const { fitTicket } = await import('../src/services/image.js');
+  assert.deepEqual(fitTicket(3000, 4000), { width: 720, height: 960 });
+  assert.deepEqual(fitTicket(4000, 3000), { width: 960, height: 720 });
+  assert.deepEqual(fitTicket(500, 900), { width: 500, height: 900 });
+  assert.deepEqual(fitTicket(1000, 8000), { width: 320, height: 2560 });
+});

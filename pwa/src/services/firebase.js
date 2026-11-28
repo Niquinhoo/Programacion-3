@@ -14,11 +14,24 @@ const firebaseConfig = {
 export const EXPENSES_COLLECTION = 'expenses';
 export const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
 
+const app = isFirebaseConfigured ? initializeApp(firebaseConfig) : null;
+
 // IndexedDB conserva la caché y las escrituras pendientes aunque se cierre la PWA.
 // El tab manager evita que una segunda pestaña abierta quede sin caché persistente.
-export const db = isFirebaseConfigured
-  ? initializeFirestore(initializeApp(firebaseConfig), { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) })
+export const db = app
+  ? initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) })
   : null;
+
+// Sesión anónima: identifica a cada instalación para limitar las lecturas con IA, sin pedir datos.
+// Authentication se carga recién cuando hace falta.
+export async function getIdToken() {
+  if (!app) return null;
+  const { getAuth, signInAnonymously } = await import('firebase/auth');
+  const auth = getAuth(app);
+  await auth.authStateReady();
+  const user = auth.currentUser ?? (await signInAnonymously(auth)).user;
+  return user.getIdToken();
+}
 
 // Convierte un documento al modelo del Sprint. serverTimestamp() vale null mientras la escritura está pendiente.
 export function toExpense(snapshot) {

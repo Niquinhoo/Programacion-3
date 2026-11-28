@@ -21,6 +21,8 @@
   // Valores públicos (ya están en la PWA compilada). El API Key y el API Secret de Cloudinary NO van acá:
   // son secretos del Worker (`npx wrangler secret put CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET`)
   // y, para `npm run dev`, van en pwa/.dev.vars, que no se versiona.
+  // Modelo de visión que lee los tickets (/api/receipts/read).
+  "ai": { "binding": "AI" },
   "vars": {
     "CLOUDINARY_CLOUD_NAME": "dltealb5k",
     "FIREBASE_PROJECT_ID": "expensetracker-prog3"

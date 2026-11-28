@@ -1,22 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { isImageFile, optimizeImage } from '../services/image.js';
+import { readReceiptWithAi } from '../services/aiReceipt.js';
+import { getIdToken } from '../services/firebase.js';
+import { fitTicket, isImageFile, optimizeImage } from '../services/image.js';
 import { recognizeReceipt, warmUpOcr } from '../services/ocr.js';
 import { analyzeFrame, evaluateQuality, toGray } from '../utils/imageQuality.js';
-import { parseReceipt } from '../utils/receipt.js';
+import { readTicket } from '../utils/receipt.js';
 import useVibration from './useVibration.js';
 
 const IDLE = { status: 'idle', progress: 0, result: null, message: '' };
-const MAX_OCR_SOURCE = 2200;
 
 const toBlob = (canvas) => new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No se pudo procesar la foto.'))), 'image/jpeg', 0.92));
 
+// Toda foto, de cámara o galería, pasa a 720p antes de leerla y guardarla.
+function toTicketCanvas(source) {
+  const { width, height } = fitTicket(source.width, source.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(source, 0, 0, width, height);
+  return canvas;
+}
+
 async function fileToCanvas(file) {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  const scale = Math.min(1, MAX_OCR_SOURCE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const canvas = toTicketCanvas(bitmap);
   bitmap.close?.();
   return canvas;
 }
@@ -56,18 +65,26 @@ export default function useReceiptScanner({ onResult } = {}) {
     const id = ++job.current;
     setScan({ status: 'reading', progress: 0, result: null, message: 'Optimizando la foto…' });
     try {
-      const optimized = await optimizeImage(originalBlob);
+      const optimized = await optimizeImage(await toBlob(canvas), { maxWidth: canvas.width });
       if (id !== job.current) return;
-      setReceipt({ blob: optimized.blob, previewUrl: URL.createObjectURL(optimized.blob), originalBytes: optimized.originalBytes, optimizedBytes: optimized.optimizedBytes, source });
+      setReceipt({ blob: optimized.blob, previewUrl: URL.createObjectURL(optimized.blob), originalBytes: originalBlob.size, optimizedBytes: optimized.optimizedBytes, source });
 
       // La galería no pasa por el recuadro guía: se controla la calidad acá.
       const quality = source === 'camera' ? { ok: true } : checkCanvas(canvas);
       setScan((current) => ({ ...current, message: 'Leyendo el ticket…' }));
-      const { text, confidence } = await recognizeReceipt(canvas, {
-        onProgress: (progress) => { if (id === job.current) setScan((current) => ({ ...current, progress })); },
+      const { result, engine, confidence } = await readTicket({
+        ocr: () => recognizeReceipt(canvas, {
+          onProgress: (progress) => { if (id === job.current) setScan((current) => ({ ...current, progress })); },
+        }),
+        ai: async () => {
+          if (id !== job.current) return null;
+          setScan((current) => ({ ...current, message: 'Revisando el ticket con IA…' }));
+          return readReceiptWithAi(await toBlob(canvas), { getToken: getIdToken });
+        },
       });
       if (id !== job.current) return;
-      const result = parseReceipt(text, confidence);
+      // Para medir cuántas lecturas resuelve cada motor (docs/lectura-de-tickets.md).
+      console.info('Ticket leído', { engine, confidence, status: result.status });
       if (!quality.ok && result.status !== 'failed') { result.status = 'review'; result.reasons.push('low-quality'); }
       const message = {
         ok: 'Ticket leído. Revisá y guardá.',
@@ -87,7 +104,7 @@ export default function useReceiptScanner({ onResult } = {}) {
   }, [play]);
 
   const processCanvas = useCallback(async (canvas) => {
-    process(canvas, await toBlob(canvas), 'camera');
+    process(toTicketCanvas(canvas), await toBlob(canvas), 'camera');
   }, [process]);
 
   const processFile = useCallback(async (file) => {

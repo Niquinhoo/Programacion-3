@@ -1,5 +1,6 @@
 // Convierte el texto que devuelve el OCR de un ticket argentino en una propuesta de gasto.
 // Es una propuesta: la persona siempre revisa y confirma antes de guardar.
+import { categories } from '../data/categories.js';
 
 const normalize = (value) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -95,6 +96,9 @@ export function findDate(text) {
   return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year < 100 ? 2000 + year : year}`;
 }
 
+// Índice de confianza de Tesseract (0 a 100) a partir del cual no hace falta la IA.
+export const MIN_OCR_CONFIDENCE = 80;
+
 // status: «ok» se puede guardar tal cual; «review» hay datos dudosos; «failed» no se encontró el total.
 export function parseReceipt(text, confidence = 100) {
   const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
@@ -105,7 +109,7 @@ export function parseReceipt(text, confidence = 100) {
   if (!total) return { status: 'failed', reasons: ['no-total'], title, amount: null, amountText: '', category: guessCategory(text), date };
   if (total.guessed) reasons.push('amount-guessed');
   if (!title) reasons.push('no-title');
-  if (confidence < 70) reasons.push('low-confidence');
+  if (confidence < MIN_OCR_CONFIDENCE) reasons.push('low-confidence');
   return {
     status: reasons.length ? 'review' : 'ok',
     reasons,
@@ -115,4 +119,49 @@ export function parseReceipt(text, confidence = 100) {
     category: guessCategory(text),
     date,
   };
+}
+
+// shortcut: umbrales sin calibrar; ajustarlos con tickets reales.
+const MIN_AI_CONFIDENCE = { amount: 0.8, title: 0.6 };
+
+// Convierte la respuesta del modelo de visión ({ title, amount, date, category, confidence }) en la misma
+// propuesta que devuelve parseReceipt. null = sin un total válido: se usa el OCR local.
+export function fromAiReceipt(data) {
+  const amount = typeof data?.amount === 'number' ? Math.round(data.amount * 100) / 100 : NaN;
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const title = (typeof data.title === 'string' && data.title.trim().slice(0, 40).trim()) || null;
+  const iso = typeof data.date === 'string' && data.date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const reasons = [];
+  if (!(data.confidence?.amount >= MIN_AI_CONFIDENCE.amount)) reasons.push('amount-guessed');
+  if (!title || !(data.confidence?.title >= MIN_AI_CONFIDENCE.title)) reasons.push('no-title');
+  return {
+    status: reasons.length ? 'review' : 'ok',
+    reasons,
+    title,
+    amount,
+    amountText: toAmountInput(amount),
+    category: categories.includes(data.category) ? data.category : guessCategory(title ?? ''),
+    date: iso ? findDate(`${iso[3]}/${iso[2]}/${iso[1]}`) : null,
+  };
+}
+
+// Primero el OCR local, gratis. La IA solo se consulta si la lectura local no es confiable
+// (confianza menor a MIN_OCR_CONFIDENCE, sin total, total adivinado o sin comercio) o si el OCR falla.
+// `ocr` devuelve { text, confidence }; `ai` devuelve una propuesta o null.
+export async function readTicket({ ocr, ai }) {
+  let local = null;
+  let confidence = null;
+  let failure = null;
+  try {
+    const read = await ocr();
+    confidence = read.confidence;
+    local = parseReceipt(read.text, confidence);
+  } catch (error) {
+    failure = error;
+  }
+  if (local?.status === 'ok') return { result: local, engine: 'ocr', confidence };
+  const remote = await ai();
+  if (remote) return { result: remote, engine: 'ai', confidence };
+  if (local) return { result: local, engine: 'ocr', confidence };
+  throw failure;
 }

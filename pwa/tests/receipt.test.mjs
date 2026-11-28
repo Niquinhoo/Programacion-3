@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { amountsInLine, findMerchant, findTotal, guessCategory, parseAmount, parseReceipt, toAmountInput } from '../src/utils/receipt.js';
+import { amountsInLine, findMerchant, findTotal, fromAiReceipt, readTicket, guessCategory, parseAmount, parseReceipt, toAmountInput } from '../src/utils/receipt.js';
 
 test('interpreta los formatos de monto de los tickets argentinos', () => {
   assert.equal(parseAmount('12.345,67'), 12345.67);
@@ -66,4 +66,31 @@ test('pide revisión si el total es una suposición o la lectura es dudosa, y fa
   const failed = parseReceipt('ilegible ###', 30);
   assert.equal(failed.status, 'failed');
   assert.equal(failed.amountText, '');
+});
+
+test('convierte la respuesta de la IA en una propuesta', () => {
+  assert.deepEqual(fromAiReceipt({ title: ' Coto ', amount: 1500.5, date: '2026-03-07', category: 'Alimentos', confidence: { amount: 0.99, title: 0.9 } }), {
+    status: 'ok', reasons: [], title: 'Coto', amount: 1500.5, amountText: '1500,50', category: 'Alimentos', date: '07/03/2026',
+  });
+});
+
+test('marca lo dudoso de la IA y descarta lo inválido', () => {
+  const doubtful = fromAiReceipt({ title: null, amount: 900, date: '2026-13-40', category: 'Viajes' });
+  assert.deepEqual(doubtful.reasons, ['amount-guessed', 'no-title']);
+  assert.equal(doubtful.category, 'Otros');
+  assert.equal(doubtful.date, null);
+  for (const bad of [undefined, null, {}, { amount: '1500' }, { amount: 0 }, { amount: -5 }, { amount: Infinity }]) assert.equal(fromAiReceipt(bad), null);
+});
+
+test('usa la IA solo cuando el OCR no es confiable', async () => {
+  const text = 'COTO\nTOTAL 1.500,00';
+  let calls = 0;
+  const ai = async () => { calls++; return { status: 'ok', amount: 1 }; };
+  assert.equal((await readTicket({ ocr: async () => ({ text, confidence: 80 }), ai })).engine, 'ocr');
+  assert.equal(calls, 0);
+  assert.equal((await readTicket({ ocr: async () => ({ text, confidence: 79 }), ai })).engine, 'ai');
+  assert.equal((await readTicket({ ocr: async () => { throw new Error('sin modelo'); }, ai })).engine, 'ai');
+  const sinIa = async () => null;
+  assert.equal((await readTicket({ ocr: async () => ({ text, confidence: 79 }), ai: sinIa })).result.status, 'review');
+  await assert.rejects(readTicket({ ocr: async () => { throw new Error('sin modelo'); }, ai: sinIa }), /sin modelo/);
 });

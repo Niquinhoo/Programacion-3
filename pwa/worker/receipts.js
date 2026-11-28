@@ -1,5 +1,5 @@
 // Worker de STP4. Sirve la PWA (los archivos estáticos los atiende Cloudflare antes de llegar acá)
-// y una sola ruta propia: borrar de Cloudinary el comprobante de un gasto eliminado.
+// y dos rutas propias: leer un ticket con IA y borrar de Cloudinary el comprobante de un gasto eliminado.
 //
 // Borrar en Cloudinary es una operación firmada con el API Secret, que nunca puede llegar al navegador.
 // Por eso la firma se hace acá, con secretos del Worker (`wrangler secret put`), y no en la PWA.
@@ -7,6 +7,8 @@
 // La ruta es pública, como la colección de Firestore (no hay Authentication en el proyecto). Para que nadie
 // pueda borrar comprobantes en uso, solo acepta imágenes de la carpeta de comprobantes que ningún gasto
 // de Firestore referencia: borra huérfanos, nunca el comprobante de un gasto que existe.
+
+import { jpegSize, neuronsFor, takeQuota, verifyIdToken } from './quota.js';
 
 export const DELETE_ROUTE = '/api/receipts/delete';
 const RECEIPTS_FOLDER = 'expense-tracker/receipts/';
@@ -87,10 +89,84 @@ export async function handleDelete(request, env, send = fetch) {
   }
 }
 
+// Lectura del ticket con un modelo de visión (Workers AI). Solo extrae datos: la PWA los valida.
+// Exige un usuario de Firebase y pasa por los límites de worker/quota.js. Si algo de eso falla, no se llama al modelo.
+export const READ_ROUTE = '/api/receipts/read';
+export const AI_MODEL = '@cf/cloudflare/clairic-flash';
+export const MAX_IMAGE_BYTES = 1024 * 1024;
+// La PWA manda la foto en 720p (fitTicket). Limitar los píxeles acota los tokens que puede costar cada lectura.
+export const MAX_SHORT_SIDE = 720;
+export const MAX_LONG_SIDE = 2560;
+const QUOTA_MESSAGES = {
+  'rate-limited': 'Demasiadas lecturas seguidas. Esperá un minuto.',
+  'budget-exhausted': 'Se alcanzó el tope de gasto de lectura con IA.',
+};
+// Clairic es un modelo de extracción: no recibe un prompt sino campos tipados y devuelve la confianza de cada uno.
+const FIELDS = {
+  title: { type: 'text', maxLength: 40, instructions: 'Nombre del comercio impreso en el ticket' },
+  amount: { type: 'number', decimals: 2, minimum: 0, instructions: 'Total final pagado de un ticket argentino (coma decimal). No es el subtotal, el IVA, el efectivo entregado ni el vuelto' },
+  date: { type: 'date', instructions: 'Fecha de la compra, impresa como día/mes/año' },
+  category: { type: 'enum', enum: ['Alimentos', 'Transporte', 'Servicios', 'Otros'], instructions: 'Categoría del gasto' },
+};
+
+export async function handleRead(request, env, send = fetch) {
+  if (request.method !== 'POST') return json({ error: 'Usá POST.' }, 405);
+  const configured = env.AI && env.FIREBASE_PROJECT_ID && env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY;
+  if (!configured) return json({ error: 'La lectura con IA no está configurada en el Worker.', code: 'not-configured' }, 503);
+  const unavailable = (error) => {
+    console.error('No se pudo controlar el acceso a la lectura con IA.', error);
+    return json({ error: 'La lectura con IA no está disponible.', code: 'upstream' }, 503);
+  };
+  const token = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
+  let uid = null;
+  try { uid = token ? await verifyIdToken(token, env.FIREBASE_PROJECT_ID, send) : null; } catch (error) { return unavailable(error); }
+  if (!uid) return json({ error: 'Falta una sesión válida.', code: 'unauthorized' }, 401);
+  if (request.headers.get('content-type') !== 'image/jpeg') return json({ error: 'Mandá la foto en JPEG.', code: 'bad-request' }, 415);
+  // Se corta por el tamaño declarado antes de leer el cuerpo, y se vuelve a medir después.
+  const tooLarge = () => json({ error: 'La foto es demasiado pesada.', code: 'too-large' }, 413);
+  if (Number(request.headers.get('content-length')) > MAX_IMAGE_BYTES) return tooLarge();
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  if (!bytes.length) return json({ error: 'La foto está vacía.', code: 'bad-request' }, 400);
+  if (bytes.length > MAX_IMAGE_BYTES) return tooLarge();
+  const size = jpegSize(bytes);
+  if (!size) return json({ error: 'La foto no es un JPEG válido.', code: 'bad-request' }, 400);
+  if (Math.min(size.width, size.height) > MAX_SHORT_SIDE || Math.max(size.width, size.height) > MAX_LONG_SIDE) return tooLarge();
+
+  try {
+    const denied = await takeQuota({ uid, ip: request.headers.get('cf-connecting-ip') ?? 'unknown', neurons: neuronsFor(size) }, env, send);
+    if (denied) return json({ error: QUOTA_MESSAGES[denied], code: denied }, 429);
+  } catch (error) {
+    return unavailable(error);
+  }
+
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  try {
+    const { answers, usage } = await env.AI.run(AI_MODEL, {
+      model: 'clairic-flash',
+      state: '',
+      images: [`data:image/jpeg;base64,${btoa(binary)}`],
+      fields: FIELDS,
+    });
+    // Para calibrar la cuota con consumo real.
+    console.log('Ticket leído con IA.', usage);
+    const data = { confidence: {} };
+    for (const key of Object.keys(FIELDS)) {
+      data[key] = answers[key]?.value ?? null;
+      data.confidence[key] = answers[key]?.confidence ?? 0;
+    }
+    return json({ data });
+  } catch (error) {
+    console.error('No se pudo leer el ticket con IA.', error);
+    return json({ error: 'No se pudo leer el ticket.', code: 'upstream' }, 502);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === DELETE_ROUTE) return handleDelete(request, env);
+    if (pathname === READ_ROUTE) return handleRead(request, env);
     if (pathname.startsWith('/api/')) return json({ error: 'No encontrado.' }, 404);
     return env.ASSETS.fetch(request);
   },

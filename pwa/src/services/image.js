@@ -15,6 +15,13 @@ export function fitWidth(width, height, maxWidth) {
   return { width: maxWidth, height: Math.max(1, Math.round((height * maxWidth) / width)) };
 }
 
+// Tamaño estándar de una foto de ticket: 720p (lado corto 720 px), sin agrandar.
+// El lado largo se limita para que un ticket larguísimo no dispare el costo de la lectura.
+export function fitTicket(width, height) {
+  const scale = Math.min(1, 720 / Math.min(width, height), 2560 / Math.max(width, height));
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+}
+
 // Decodifica con createImageBitmap y, si el navegador no puede, con un <img> temporal.
 async function decode(blob) {
   if (typeof createImageBitmap === 'function') {
