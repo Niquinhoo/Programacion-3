@@ -326,6 +326,8 @@ física.
 
 Desde el 27/11/2026 el Worker tiene **Workers Builds**: cada push a `STP4` se compila y publica solo. Repositorio `Niquinhoo/Programacion-3`, directorio raíz `/pwa`, build `npm run build`, deploy `npx wrangler deploy --config dist/wrangler.json` (con el Bonus pasa a ser `npx wrangler deploy`, ver [Publicar el Bonus](#publicar-el-bonus)), sin preview builds y con las ocho variables `VITE_*` como variables de build.
 
+El 28/11/2026 Workers Builds pasó a leer de GitLab (`nicotrib699/Programacion-3`). Al reconectar, el directorio raíz volvió a `/` y hubo que ponerlo otra vez en `/pwa`.
+
 ### Comprobaciones automáticas
 
 Desde `pwa/`:
