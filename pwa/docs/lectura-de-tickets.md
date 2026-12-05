@@ -34,17 +34,17 @@ Las tres últimas se suman a la confianza porque Tesseract puede estar seguro de
 
 Respuesta de la IA: sin un total mayor que cero se descarta. El total tiene confianza propia: si es menor a 0,8 se marca para revisar. Comercio, categoría y fecha comparten una confianza: si es menor a 0,4 se marca el comercio.
 
-Umbrales: `MIN_OCR_CONFIDENCE` y `MIN_AI_CONFIDENCE` en `src/utils/receipt.js`. Todavía no se calibraron con tickets reales.
+Umbrales: `MIN_OCR_CONFIDENCE` y `MIN_AI_CONFIDENCE` en `src/utils/receipt/index.js`. Todavía no se calibraron con tickets reales.
 
 ## Límites
 
 | Límite | Valor | Dónde |
 |---|---|---|
-| Lecturas con IA por usuario | 10 por minuto | `worker/quota.js` |
-| Lecturas con IA por IP | 10 por minuto | `worker/quota.js` |
-| Excedente de Workers AI | US$0,50 por mes (45.454 neuronas) | `worker/quota.js` |
+| Lecturas con IA por usuario | 10 por minuto | `worker/quota/index.js` |
+| Lecturas con IA por IP | 10 por minuto | `worker/quota/index.js` |
+| Excedente de Workers AI | US$0,50 por mes (45.454 neuronas) | `worker/quota/index.js` |
 | Neuronas gratis | 10.000 por día (reinicia 00:00 UTC) | Cloudflare |
-| Foto aceptada | JPEG, hasta 1 MiB y 720 × 2560 px | `worker/receipts.js` |
+| Foto aceptada | JPEG, hasta 1 MiB y 720 × 2560 px | `worker/read-receipt/readJpeg.js` |
 
 Los límites solo afectan a la IA: la lectura local nunca se bloquea.
 

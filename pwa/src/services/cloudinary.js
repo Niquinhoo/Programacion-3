@@ -90,7 +90,7 @@ export function getReceiptThumbnail(url, width, height) {
   return url.replace('/upload/', `/upload/${crop},q_auto,f_webp/`);
 }
 
-// Borrar en Cloudinary requiere una firma con el API Secret: la hace el Worker (worker/receipts.js), no la PWA.
+// Borrar en Cloudinary requiere una firma con el API Secret: la hace el Worker (worker/delete-receipt/), no la PWA.
 // El Worker solo borra comprobantes que ningún gasto de Firestore usa. Lanza un Error con `code`:
 // offline, network, still-referenced (un gasto todavía lo usa: reintentar más tarde), not-configured o http.
 export const DELETE_RECEIPT_ROUTE = '/api/receipts/delete';

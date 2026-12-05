@@ -1,6 +1,6 @@
 // Lectura del ticket con el modelo de visión del Worker. Nunca lanza: devuelve null
 // (sin conexión, sin sesión, sin cuota, demora o respuesta inútil) y la app se queda con la lectura de Tesseract.
-import { fromAiReceipt } from '../utils/receipt.js';
+import { fromAiReceipt } from '../utils/receipt/index.js';
 
 export async function readReceiptWithAi(jpeg, { getToken, ocrConfidence, send = fetch }) {
   try {

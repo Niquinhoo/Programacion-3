@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import worker, { DELETE_ROUTE, handleDelete, publicIdFromUrl, signParams } from '../worker/receipts.js';
+import worker from '../worker/router.js';
+import { DELETE_ROUTE, handleDelete, publicIdFromUrl, signParams } from '../worker/delete-receipt/index.js';
 
 const CLOUD = 'demo';
 const URL_OK = `https://res.cloudinary.com/${CLOUD}/image/upload/v1700000000/expense-tracker/receipts/abc_123.jpg`;

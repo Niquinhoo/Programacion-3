@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createSign } from 'node:crypto';
-import { FIELDS, READ_ROUTE, handleRead } from '../worker/receipts.js';
-import { IMAGE_COPIES, MONTHLY_OVERAGE_NEURONS, jpegSize, neuronsFor, settleQuota, takeQuota, verifyIdToken } from '../worker/quota.js';
+import { FIELDS, READ_ROUTE, handleRead } from '../worker/read-receipt/index.js';
+import { verifyIdToken } from '../worker/firebase/verifyIdToken.js';
+import { jpegSize } from '../worker/read-receipt/jpegSize.js';
+import { IMAGE_COPIES, MONTHLY_OVERAGE_NEURONS, neuronsFor } from '../worker/quota/cost.js';
+import { settleQuota, takeQuota } from '../worker/quota/index.js';
 
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1' };

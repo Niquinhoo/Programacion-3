@@ -2,30 +2,13 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import useReceiptQueue from '../hooks/useReceiptQueue.js';
 import { db, EXPENSES_COLLECTION, toExpense } from '../services/firebase.js';
+import { readJson, writeJson } from '../services/localStore.js';
 
 // Mismas claves que en React Native.
 export const STORAGE_KEYS = { expenses: '@expensetracker/expenses', settings: '@expensetracker/settings' };
 const DEFAULT_SETTINGS = { notifications: true, darkMode: false, vibration: true };
 
 const ExpensesContext = createContext(null);
-
-function readJson(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : fallback;
-  } catch (error) {
-    console.warn(`No se pudo leer ${key}.`, error);
-    return fallback;
-  }
-}
-
-function writeJson(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch (error) {
-    console.warn(`No se pudo guardar ${key}.`, error);
-  }
-}
 
 function readLocalExpenses() {
   const stored = readJson(STORAGE_KEYS.expenses, []);

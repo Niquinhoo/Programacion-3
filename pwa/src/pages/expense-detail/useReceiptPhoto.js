@@ -1,8 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
-import { isImageFile, optimizeImage } from '../services/image.js';
-import useVibration from './useVibration.js';
-
-const toBlob = (canvas) => new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No se pudo procesar la foto.'))), 'image/jpeg', 0.92));
+import { isImageFile, optimizeImage } from '../../services/image.js';
+import { toJpegBlob } from '../../services/ticketCanvas.js';
+import useVibration from '../../hooks/useVibration.js';
 
 // Foto para cambiar el comprobante desde el detalle: igual que en el alta (1200 px, WebP 0,6), pero sin OCR,
 // porque el gasto ya tiene sus datos. Devuelve el Blob optimizado a onPhoto; la pantalla no toca canvas ni archivos.
@@ -25,7 +24,7 @@ export default function useReceiptPhoto({ onPhoto }) {
     }
   }, [play]);
 
-  const fromCanvas = useCallback((canvas) => process(() => toBlob(canvas)), [process]);
+  const fromCanvas = useCallback((canvas) => process(() => toJpegBlob(canvas)), [process]);
   const fromFile = useCallback((file) => {
     if (!file) return;
     if (!isImageFile(file)) { setState({ status: 'failed', message: 'El archivo elegido no es una imagen.' }); play('scanFailed'); return; }

@@ -296,9 +296,10 @@ Es el commit más grande del sprint (+1671 líneas).
   `navigator.mediaDevices.getUserMedia()`. `cameraSupport()` detecta si existe la
   API; `cameraPermissionState()` consulta `navigator.permissions` para saber si el
   permiso ya estaba dado.
-- [`components/ReceiptCapture.jsx`](../pwa/src/components/ReceiptCapture.jsx) dibuja
-  un recuadro con forma de ticket y analiza el video cada 200 ms con
-  [`utils/imageQuality.js`](../pwa/src/utils/imageQuality.js): luz, reflejos,
+- [`components/receipt-capture/ReceiptCapture.jsx`](../pwa/src/components/receipt-capture/ReceiptCapture.jsx) dibuja
+  un recuadro con forma de ticket y
+  [`components/receipt-capture/useFrameAnalysis.js`](../pwa/src/components/receipt-capture/useFrameAnalysis.js) analiza el
+  video cada 200 ms con [`utils/imageQuality.js`](../pwa/src/utils/imageQuality.js): luz, reflejos,
   contraste, presencia de texto, movimiento y nitidez (varianza del laplaciano). El
   disparador se habilita solo cuando la foto va a servir, y dispara solo si el
   encuadre se mantiene 0,9 s.
@@ -337,7 +338,7 @@ por cancelación como por *timeout*.
 
 - [`services/ocr.js`](../pwa/src/services/ocr.js) usa Tesseract.js con el modelo en
   español.
-- [`utils/receipt.js`](../pwa/src/utils/receipt.js) interpreta tickets argentinos:
+- [`utils/receipt/index.js`](../pwa/src/utils/receipt/index.js) interpreta tickets argentinos:
   total, comercio, fecha y categoría por palabras clave.
 - [`StatusBurst.jsx`](../pwa/src/components/StatusBurst.jsx) anima los estados
   *ok*, *revisar* y *falló*.
@@ -391,13 +392,13 @@ tienda.
 **Edición.**
 
 - El detalle permite agregar, cambiar o quitar el comprobante
-  ([`useReceiptPhoto.js`](../pwa/src/hooks/useReceiptPhoto.js)).
+  ([`useReceiptPhoto.js`](../pwa/src/pages/expense-detail/useReceiptPhoto.js)).
 - `firestore.rules` permite un `update` solo si cambia únicamente `receiptUrl`
   (`diff(...).affectedKeys().hasOnly(['receiptUrl'])`).
 
 **Borrado firmado.**
 
-- [`worker/receipts.js`](../pwa/worker/receipts.js) expone
+- [`worker/delete-receipt/index.js`](../pwa/worker/delete-receipt/index.js) atiende
   `POST /api/receipts/delete`.
 - `signParams()` firma con SHA-1 usando `CLOUDINARY_API_SECRET`, que vive como
   secreto del Worker.
@@ -460,9 +461,9 @@ Deja constancia de la verificación en el sitio publicado.
 
 **Controles.**
 
-- [`worker/quota.js`](../pwa/worker/quota.js) → `verifyIdToken()` exige una sesión
+- [`worker/firebase/verifyIdToken.js`](../pwa/worker/firebase/verifyIdToken.js) → `verifyIdToken()` exige una sesión
   anónima de Firebase y valida la firma RS256 con `crypto.subtle`.
-- Limita a 10 lecturas por minuto por usuario y por IP (`RATE_LIMIT_PER_MINUTE`).
+- [`worker/quota/index.js`](../pwa/worker/quota/index.js) limita a 10 lecturas por minuto por usuario y por IP (`RATE_LIMIT_PER_MINUTE`).
 - Frena en US$0,50 de excedente por mes, con contadores en la colección `aiQuota`,
   cerrada a los clientes.
 - Las fotos se reducen a 720 px antes de enviarlas.

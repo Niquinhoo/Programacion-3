@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom';
 import ExpenseHero from '../components/ExpenseHero.jsx';
 import NewExpenseButton from '../components/NewExpenseButton.jsx';
-import NewExpenseModal from '../components/NewExpenseModal.jsx';
+import NewExpenseModal from '../components/new-expense/index.js';
 import VibrationLab from '../components/VibrationLab.jsx';
 import useButtonVibration from '../hooks/useButtonVibration.js';
 import Icon from '../components/Icon.jsx';

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { amountsInLine, findMerchant, findTotal, fromAiReceipt, readTicket, guessCategory, parseAmount, parseReceipt, toAmountInput } from '../src/utils/receipt.js';
+import { amountsInLine, findMerchant, findTotal, fromAiReceipt, readTicket, guessCategory, parseAmount, parseReceipt, toAmountInput } from '../src/utils/receipt/index.js';
 
 test('interpreta los formatos de monto de los tickets argentinos', () => {
   assert.equal(parseAmount('12.345,67'), 12345.67);

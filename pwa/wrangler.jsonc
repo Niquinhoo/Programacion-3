@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   // STP4 se publica en un Worker propio: STP3 sigue en expense-tracker-pwa-stp3 y STP2 en expense-tracker-pwa.
   // Los gastos viven en Firestore y no se usa la API con D1 de STP2. El Worker solo agrega una ruta:
-  // borrar de Cloudinary los comprobantes huérfanos (worker/receipts.js). El resto son archivos estáticos.
+  // borrar de Cloudinary los comprobantes huérfanos (worker/delete-receipt/). El resto son archivos estáticos.
   "name": "expense-tracker-pwa-stp4",
   "main": "./worker/entry.js",
   "account_id": "6d93a005ece548efa7de48c051ace6fb",

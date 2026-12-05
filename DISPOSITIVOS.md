@@ -12,7 +12,7 @@ Proyecto elegido: **PWA** (`pwa/`) · Sensor: **Vibraciones** ·
 
 El alta ofrece **Escanear ticket** y **Galería**:
 
-- **Cámara guiada con `getUserMedia()`** ([`ReceiptCapture.jsx`](pwa/src/components/ReceiptCapture.jsx), [`useCamera.js`](pwa/src/hooks/useCamera.js)). Se eligió controlar la captura, y no solo pedir una foto, porque el objetivo es leer el ticket con OCR: la app **obliga** a sacar una foto que sirva. Muestra un recuadro con forma de ticket y analiza el video cada 200 ms ([`imageQuality.js`](pwa/src/utils/imageQuality.js)): luz, reflejos, contraste, presencia de texto, movimiento y nitidez (varianza del laplaciano). El disparador queda deshabilitado hasta que todo está bien. Cuando el encuadre se mantiene bien durante 0,9 s, la foto se toma sola. Si la foto final no pasa el control, se rechaza con el motivo. Hay linterna si el teléfono la ofrece.
+- **Cámara guiada con `getUserMedia()`** ([`ReceiptCapture.jsx`](pwa/src/components/receipt-capture/ReceiptCapture.jsx), [`useFrameAnalysis.js`](pwa/src/components/receipt-capture/useFrameAnalysis.js), [`useCamera.js`](pwa/src/hooks/useCamera.js)). Se eligió controlar la captura, y no solo pedir una foto, porque el objetivo es leer el ticket con OCR: la app **obliga** a sacar una foto que sirva. Muestra un recuadro con forma de ticket y analiza el video cada 200 ms ([`imageQuality.js`](pwa/src/utils/imageQuality.js)): luz, reflejos, contraste, presencia de texto, movimiento y nitidez (varianza del laplaciano). El disparador queda deshabilitado hasta que todo está bien. Cuando el encuadre se mantiene bien durante 0,9 s, la foto se toma sola. Si la foto final no pasa el control, se rechaza con el motivo. Hay linterna si el teléfono la ofrece.
 - **Cámara del sistema** con `<input type="file" accept="image/*" capture="environment">`, como alternativa si `getUserMedia()` falla o se bloquea.
 - **Galería** con el mismo `input` sin `capture`. Como no pasa por el recuadro, se mide la calidad después: si es mala, los datos leídos quedan marcados para revisar.
 - Vista previa con `URL.createObjectURL()`, liberada con `URL.revokeObjectURL()`, y opciones para volver a tomar o quitar la foto. La foto es opcional.
@@ -32,7 +32,7 @@ La consigna deja el OCR fuera del alcance; es un agregado del equipo. Se usa **T
 
 - La librería y el modelo se cargan recién al abrir el escáner. La primera vez se descargan varios MB desde jsDelivr y Tesseract los guarda en IndexedDB. Sin conexión, el OCR funciona solo si el modelo ya se había descargado antes.
 - Antes de leer, la foto pasa a escala de grises a unos 1400 px de ancho y por un umbral adaptativo (Bradley), que corrige sombras y luz despareja.
-- [`receipt.js`](pwa/src/utils/receipt.js) interpreta el texto: el total (la última línea «TOTAL», sin contar subtotal, IVA ni vuelto), el comercio (la primera línea con texto que no es un dato fiscal ni un precio), la fecha (va a las notas) y la categoría por palabras clave (YPF → Transporte, Carrefour → Alimentos, Edesur → Servicios).
+- [`receipt.js`](pwa/src/utils/receipt/index.js) interpreta el texto: el total (la última línea «TOTAL», sin contar subtotal, IVA ni vuelto), el comercio (la primera línea con texto que no es un dato fiscal ni un precio), la fecha (va a las notas) y la categoría por palabras clave (YPF → Transporte, Carrefour → Alimentos, Edesur → Servicios).
 - Resultado: **ok** completa los campos; **revisar** los completa y marca en ámbar los dudosos (total supuesto, sin comercio, baja confianza o foto mala); **falló** no encuentra el total y el comprobante queda adjunto para cargar a mano. La persona siempre confirma antes de guardar.
 
 ### Animaciones y vibraciones del escáner
@@ -367,11 +367,11 @@ Si el gasto se elimina antes de subir la foto, la tarea se descarta. Si se elimi
 
 ### Cambiar o quitar el comprobante desde el detalle
 
-El detalle tiene **Cambiar comprobante** (o **Agregar comprobante**), con la misma cámara guiada o la galería, y **Quitar comprobante**. La foto nueva se optimiza igual que en el alta ([`useReceiptPhoto`](pwa/src/hooks/useReceiptPhoto.js), sin OCR) y entra en la cola: se ve al instante y se sube cuando hay conexión. [`firestore.rules`](firestore.rules) permite un `update` solo si cambia únicamente `receiptUrl`.
+El detalle tiene **Cambiar comprobante** (o **Agregar comprobante**), con la misma cámara guiada o la galería, y **Quitar comprobante**. La foto nueva se optimiza igual que en el alta ([`useReceiptPhoto`](pwa/src/pages/expense-detail/useReceiptPhoto.js), sin OCR) y entra en la cola: se ve al instante y se sube cuando hay conexión. [`firestore.rules`](firestore.rules) permite un `update` solo si cambia únicamente `receiptUrl`.
 
 ### Borrar la imagen de Cloudinary
 
-La consigna deja fuera del alcance el borrado porque requiere una operación firmada desde un servidor. El proyecto ya tiene un servidor: el Worker de Cloudflare que publica la PWA. Se le agregó una sola ruta, `POST /api/receipts/delete` ([`worker/receipts.js`](pwa/worker/receipts.js)):
+La consigna deja fuera del alcance el borrado porque requiere una operación firmada desde un servidor. El proyecto ya tiene un servidor: el Worker de Cloudflare que publica la PWA. Se le agregó una sola ruta, `POST /api/receipts/delete` ([`worker/delete-receipt/index.js`](pwa/worker/delete-receipt/index.js)):
 
 | Paso | Qué hace |
 | --- | --- |
