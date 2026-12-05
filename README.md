@@ -1,6 +1,6 @@
 # ExpenseTracker — Programación III
 
-Repositorio con las dos implementaciones de ExpenseTracker:
+Repositorio de ExpenseTracker. En esta rama (`STP4`) hay una sola app: la PWA en `pwa/`. La app Expo / React Native de los sprints anteriores sigue en las ramas `STP1` y `STP3`.
 
 | Sprint | Rama | Proyecto | Ejecución |
 | --- | --- | --- | --- |
@@ -31,16 +31,6 @@ pendientes.
 
 ## Validación
 
-En la raíz:
-
-```sh
-npm ci
-npm test
-npm run lint
-npm run typecheck
-npx expo-doctor
-```
-
 En `pwa/`:
 
 ```sh
@@ -48,8 +38,6 @@ npm ci
 npm test
 npm run build
 ```
-
-Resultados y límites: [informe de STP3](docs/informe-sprint-3.md#comprobaciones-del-27-de-noviembre).
 
 ## Estado de la entrega de STP2
 

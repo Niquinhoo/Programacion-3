@@ -1,13 +1,8 @@
-# ExpenseTracker — Sprint 1
+# ExpenseTracker — STP4
 
-- Seguir `../expense-tracker-sprint-1.md` y `../tutorial-1-react-native-expo.md`.
-- Proyecto Expo con plantilla `blank`, JavaScript y entrada en `App.js`.
-- Usar React Navigation con `TabNavigator` y `StackNavigator`, como exige US6.
-- Mantener pantallas, componentes, navegación y recursos separados en `src/`.
-- No agregar persistencia, Context ni APIs remotas en este sprint.
-- Mantener `colors.primary` (`#0057FF`) como color de acciones y selecciones en todo el proyecto. No usar gradientes.
-- Instalar dependencias con `npx expo install` para respetar la compatibilidad del SDK.
-- Consultar la documentación de la versión de Expo instalada antes de cambiar sus APIs.
-- Antes de terminar, ejecutar `npm test`, `npm run lint`, `npm run typecheck` y `npx expo-doctor`.
-- No generar `android/` ni `ios/`: la demostración se ejecuta con Expo Go.
-- No presentar una prueba web como evidencia de ejecución en Expo Go.
+- La única app de esta rama es la PWA en `pwa/` (React + Vite, Cloudflare Workers). La app Expo / React Native quedó en las ramas `STP1` y `STP3`.
+- Seguir `docs/requerimientos-sprint-4.md` y `DISPOSITIVOS.md`.
+- Mantener `colors.primary` (`#0057FF`) como color de acciones y selecciones. No usar gradientes.
+- Workers Builds compila desde `/pwa` en cada push a `STP4`.
+- Antes de terminar, ejecutar en `pwa/`: `npm test` y `npm run build`.
+- No presentar una prueba en Chromium como evidencia de ejecución en un teléfono.
