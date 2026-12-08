@@ -10,7 +10,9 @@
 //   ├── ReceiptScanCard.jsx     vista previa, estado de la lectura y pesos
 //   ├── ExpenseFormFields.jsx   nombre, monto, categoría y notas
 //   ├── UploadErrorPanel.jsx    falló la subida: reintentar / más tarde / sin comprobante
-//   └── SaveButton.jsx          Guardar con spinner mientras sube
+//   ├── SaveButton.jsx          Guardar con spinner mientras sube
+//   ├── SaveSuccess.jsx         confirmación «Gasto guardado»
+//   └── NotesToggle.jsx         botón del encabezado para mostrar las notas
 //
 // Afuera de la carpeta usa: receipt-picker (fuentes de la foto), utils/receipt (lectura), services/*.
 export { default } from './NewExpenseModal.jsx';

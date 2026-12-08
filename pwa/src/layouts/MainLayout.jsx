@@ -1,56 +1,45 @@
 // [CAPA VISTA (layout) — marco común de las pantallas.]
 // Marco de la app: encabezado (ExpenseHero), las 3 pestañas siempre montadas y la barra inferior.
-import { useCallback, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom';
+// - useActiveTab: qué pestaña está activa (también con el detalle abierto encima).
+// - useHeroCollapse: colapsar/expandir el hero de Inicio sin rebotes.
+// - useHistoryPanel: abre el alta con estado de historial, para que «atrás» la cierre.
+import { useNavigate, Outlet } from 'react-router-dom';
 import ExpenseHero from '../components/ExpenseHero.jsx';
 import NewExpenseButton from '../components/NewExpenseButton.jsx';
 import NewExpenseModal from '../components/new-expense/index.js';
 import VibrationLab from '../components/VibrationLab.jsx';
 import useButtonVibration from '../hooks/useButtonVibration.js';
-import Icon from '../components/Icon.jsx';
+import useHistoryPanel from '../hooks/useHistoryPanel.js';
 import HomeScreen from '../pages/HomeScreen.jsx';
 import ExpensesScreen from '../pages/ExpensesScreen.jsx';
 import SettingsScreen from '../pages/SettingsScreen.jsx';
 import { useExpenses } from '../context/ExpensesContext.jsx';
 import { heroEase, motion } from '../utils/motion.js';
-
-const links = [['/', 'Inicio', 'home'], ['/expenses', 'Gastos', 'bar-chart'], ['/settings', 'Ajustes', 'settings']];
+import BottomNav from './BottomNav.jsx';
+import useActiveTab from './useActiveTab.js';
+import useHeroCollapse from './useHeroCollapse.js';
 
 export default function MainLayout() {
   useButtonVibration();
-  const location = useLocation();
   const navigate = useNavigate();
-  const detail = useMatch('/expenses/:id');
-  const path = detail ? location.state?.backgroundPath || '/expenses' : location.pathname;
-  const home = path === '/';
-  const settings = path === '/settings';
+  const openPanel = useHistoryPanel();
+  const { path, detail, home, settings, state } = useActiveTab();
   const { expenses } = useExpenses();
-  const [collapsed, setCollapsed] = useState(false);
-  const [transitioning, setTransitioning] = useState(false);
-  const heroLock = useRef({ complete: true, lockedUntil: 0 });
-  const onTransitionChange = useCallback((status) => {
-    heroLock.current = status;
-    setTransitioning(!status.complete);
-  }, []);
-  function requestHero(value) {
-    if (!home || detail || location.state?.newExpense || !heroLock.current.complete || Date.now() < heroLock.current.lockedUntil) return;
-    if (value === collapsed) return;
-    heroLock.current = { complete: false, lockedUntil: Date.now() + motion.heroStable };
-    setCollapsed(value);
-  }
+  const hero = useHeroCollapse({ enabled: home && !detail && !state?.newExpense });
+
   return <div className="app-shell" style={{ '--hero-ease': heroEase, '--morph-duration': `${motion.morph}ms` }}>
-    {!settings && <ExpenseHero home={home} collapsed={collapsed} expenses={expenses} onTransitionChange={onTransitionChange} />}
+    {!settings && <ExpenseHero home={home} collapsed={hero.collapsed} expenses={expenses} onTransitionChange={hero.onTransitionChange} />}
     <div className="scene-area">
-      {!settings && <NewExpenseButton expanded={home} onClick={() => navigate(location.pathname + location.search, { state: { ...location.state, newExpense: true } })} />}
+      {!settings && <NewExpenseButton expanded={home} onClick={() => openPanel('newExpense')} />}
       <main className="page-main">
-        <HomeScreen active={home} collapsed={collapsed} transitioning={transitioning} onHeroRequest={requestHero} />
+        <HomeScreen active={home} collapsed={hero.collapsed} transitioning={hero.transitioning} onHeroRequest={hero.requestHero} />
         <ExpensesScreen active={!home && !settings} />
         <SettingsScreen active={settings} />
         <Outlet />
       </main>
     </div>
-    <nav className="bottom-nav" aria-label="Navegación principal" data-vibration="navigate">{links.map(([to, label, icon]) => <NavLink key={to} to={to} end={to === '/'} className={() => `nav-link${path === to ? ' active' : ''}`}><span className="nav-icon"><Icon name={icon} size={25} /></span><span>{label}</span></NavLink>)}</nav>
-    {!detail && location.state?.newExpense && <NewExpenseModal onClose={() => navigate(-1)} />}
-    {!detail && location.state?.vibrationLab && <VibrationLab onClose={() => navigate(-1)} />}
+    <BottomNav path={path} />
+    {!detail && state?.newExpense && <NewExpenseModal onClose={() => navigate(-1)} />}
+    {!detail && state?.vibrationLab && <VibrationLab onClose={() => navigate(-1)} />}
   </div>;
 }

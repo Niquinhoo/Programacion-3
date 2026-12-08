@@ -5,10 +5,10 @@ import useReceiptScanner from './useReceiptScanner.js';
 import useSaveExpense from './useSaveExpense.js';
 import ExpenseFormFields from './ExpenseFormFields.jsx';
 import ExpenseSheet from '../ExpenseSheet.jsx';
-import Icon from '../Icon.jsx';
+import NotesToggle from './NotesToggle.jsx';
 import ReceiptScanCard from './ReceiptScanCard.jsx';
 import SaveButton from './SaveButton.jsx';
-import StatusBurst from '../StatusBurst.jsx';
+import SaveSuccess from './SaveSuccess.jsx';
 import UploadErrorPanel from './UploadErrorPanel.jsx';
 import { ReceiptPicker, ReceiptSourceButtons, useReceiptPicker } from '../receipt-picker/index.js';
 import '../../styles/receipt-scanner.css';
@@ -46,9 +46,7 @@ export default function NewExpenseModal({ onClose }) {
     saving.submit({ values: draft.values, receipt, scanning: scan.status === 'reading' }, close, options);
   }
 
-  const notesToggle = <button type="button" className="icon-button note-toggle" aria-label="Notas opcionales" aria-expanded={showNotes} onClick={() => setShowNotes(!showNotes)}><Icon name="create-outline" size={20} /></button>;
-
-  return <ExpenseSheet title="Nuevo gasto" onClose={onClose} headerAction={notesToggle}>{(close) => <>
+  return <ExpenseSheet title="Nuevo gasto" onClose={onClose} headerAction={<NotesToggle open={showNotes} onToggle={() => setShowNotes(!showNotes)} />}>{(close) => <>
     <h3 className="sheet-title">Cargá un gasto</h3>
 
     <section className="receipt-block" aria-label="Comprobante">
@@ -70,6 +68,6 @@ export default function NewExpenseModal({ onClose }) {
       {saving.message && <p className="form-message" role="alert">{saving.message}</p>}
     </form>
 
-    {saving.saveState === 'saved' && <div className="save-success" role="status"><StatusBurst kind="success" size={84} /><strong>Gasto guardado</strong>{saving.queued && <small>El comprobante se subirá cuando vuelva la conexión.</small>}</div>}
+    {saving.saveState === 'saved' && <SaveSuccess queued={saving.queued} />}
   </>}</ExpenseSheet>;
 }

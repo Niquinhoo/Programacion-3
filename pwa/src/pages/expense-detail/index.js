@@ -1,7 +1,9 @@
 // [BARREL — única puerta de entrada de la carpeta (re-exporta).]
 // Área: detalle de un gasto, con cambio y borrado de comprobante (US 6 / Bonus).
 //
-//   ExpenseDetailScreen.jsx   ← entrada: busca el gasto, navega y confirma borrados
+//   ExpenseDetailScreen.jsx   ← entrada: solo arma la pantalla
+//   ├── useExpenseDetail.js     busca el gasto, sigue su comprobante, navega y confirma borrados
+//   ├── ReceiptPendingNotice.jsx aviso «pendiente de subir» / error con Reintentar
 //   ├── ExpenseSummaryCard.jsx  monto, categoría, fecha y notas
 //   ├── ReceiptThumbnail.jsx    miniatura: pendiente de subir → Cloudinary → aviso → sin comprobante
 //   ├── ReceiptViewer.jsx       visor a pantalla completa (<dialog>)

@@ -32,8 +32,11 @@ Ejemplo, **POST `/api/receipts/read`**:
 | Router | `router/` | URL → pantalla |
 | Vista | `pages/`, `components/`, `layouts/` | Solo dibujan (JSX) |
 | Controlador de vista | `hooks/`, `use*.js` dentro de cada carpeta | Estado y eventos de la pantalla; llaman a servicios |
-| Estado global | `context/ExpensesContext.jsx` | Fuente única de gastos y ajustes |
-| Servicio | `services/` | Firestore, Cloudinary, Worker, Tesseract, IndexedDB, vibración |
+| Estado global | `context/ExpensesContext.jsx` (+ `useExpenseSource`, `useSettingsStore`) | Fuente única de gastos y ajustes |
+| Servicio | `services/` | Firestore (`expensesStore.js`), Cloudinary, Worker, Tesseract, IndexedDB, vibración |
+| Datos | `data/` | Valores fijos: categorías, estilos por categoría, filas de Ajustes |
 | Utils (dominio) | `utils/` | Funciones puras: lectura del ticket, formato, filtros, validación |
+
+**Regla de los componentes:** un `.jsx` solo importa y dibuja. Efectos, animaciones, handlers con más de una línea y listas de datos van a su propio archivo (`use*.js`, `data/*.js` o un subcomponente). Ejemplos: `ExpenseSheet` → `useSheetDialog` + `useSheetMotion`; `ExpenseHero` → `useObservedHeights` + `useHeroTransition` + `useFitText`; `MainLayout` → `useActiveTab` + `useHeroCollapse` + `BottomNav`.
 
 Ejemplo, **guardar un gasto**: `NewExpenseModal` (vista) → `useSaveExpense` (controlador de vista) → `utils/expense.validateExpense` → `services/cloudinary` (subida) → `ExpensesContext.addExpense` → Firestore.

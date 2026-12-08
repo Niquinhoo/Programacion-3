@@ -1,44 +1,23 @@
 // [CAPA ESTADO GLOBAL (Context) — fuente única de los gastos para todas las pantallas.]
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+// Junta tres piezas y expone las acciones que usan las pantallas:
+// - useExpenseSource: la lista (Firestore o localStorage) e isLoaded.
+// - useSettingsStore: los ajustes en localStorage.
+// - useReceiptQueue: cola de subidas/borrados de comprobantes en Cloudinary, que sobrevive sin conexión.
+import { createContext, useContext, useEffect, useRef } from 'react';
 import useReceiptQueue from '../hooks/useReceiptQueue.js';
-import { db, EXPENSES_COLLECTION, toExpense } from '../services/firebase.js';
-import { readJson, writeJson } from '../services/localStore.js';
+import { db } from '../services/firebase.js';
+import { createExpense, deleteExpenseDoc, updateExpenseDoc } from '../services/expensesStore.js';
+import useExpenseSource from './useExpenseSource.js';
+import useSettingsStore from './useSettingsStore.js';
 
-// Mismas claves que en React Native.
-export const STORAGE_KEYS = { expenses: '@expensetracker/expenses', settings: '@expensetracker/settings' };
-const DEFAULT_SETTINGS = { notifications: true, darkMode: false, vibration: true };
+export { STORAGE_KEYS } from './storageKeys.js';
 
 const ExpensesContext = createContext(null);
 
-function readLocalExpenses() {
-  const stored = readJson(STORAGE_KEYS.expenses, []);
-  return Array.isArray(stored) ? stored : [];
-}
-
-// Con Firebase configurado, los gastos viven en Firestore (capa 2) y los ajustes en localStorage (capa 1).
-// Sin configuración, los gastos siguen en localStorage como en la US 4.
 export function ExpensesProvider({ children }) {
-  const [expenses, setExpenses] = useState(() => (db ? [] : readLocalExpenses()));
-  const [settings, setSettings] = useState(() => ({ ...DEFAULT_SETTINGS, ...readJson(STORAGE_KEYS.settings, {}) }));
-  // localStorage es síncrono; Firestore marca isLoaded con el primer snapshot.
-  const [isLoaded, setIsLoaded] = useState(!db);
+  const { expenses, setExpenses, isLoaded } = useExpenseSource();
+  const { settings, updateSetting } = useSettingsStore();
   const sequence = useRef(0);
-
-  useEffect(() => {
-    if (!db) return undefined;
-    const expensesQuery = query(collection(db, EXPENSES_COLLECTION), orderBy('createdAt', 'desc'));
-    return onSnapshot(expensesQuery, { includeMetadataChanges: true }, (snapshot) => {
-      setExpenses(snapshot.docs.map(toExpense));
-      setIsLoaded(true);
-    }, (error) => {
-      console.error('No se pudieron leer los gastos de Firestore.', error);
-      setIsLoaded(true);
-    });
-  }, []);
-
-  useEffect(() => { if (!db) writeJson(STORAGE_KEYS.expenses, expenses); }, [expenses]);
-  useEffect(() => { writeJson(STORAGE_KEYS.settings, settings); }, [settings]);
 
   const expensesRef = useRef(expenses);
   useEffect(() => { expensesRef.current = expenses; }, [expenses]);
@@ -49,17 +28,12 @@ export function ExpensesProvider({ children }) {
     ready: isLoaded,
   });
 
-  // Devuelve el id del gasto. Con Firestore se genera antes de escribir (doc() sin id), así se conoce aunque no
-  // haya conexión: hace falta para encolar el comprobante. receiptBlob es la foto que todavía no se subió.
+  // Devuelve el id del gasto (hace falta para encolar el comprobante). receiptBlob es la foto que todavía no se subió.
   function addExpense(data, { receiptBlob } = {}) {
     let id;
     if (db) {
-      const ref = doc(collection(db, EXPENSES_COLLECTION));
-      id = ref.id;
-      // Sin conexión la promesa no se resuelve hasta sincronizar: no se espera, onSnapshot muestra el gasto al instante.
-      setDoc(ref, {
-        title: data.title, amount: data.amount, category: data.category, notes: data.notes ?? null, receiptUrl: data.receiptUrl ?? null, createdAt: serverTimestamp(),
-      }).catch((error) => console.error('No se pudo guardar el gasto en Firestore.', error));
+      // Sin conexión la escritura no se resuelve hasta sincronizar: no se espera, onSnapshot muestra el gasto al instante.
+      id = createExpense(data);
     } else {
       const now = new Date();
       id = `${now.getTime()}-${++sequence.current}`;
@@ -72,9 +46,7 @@ export function ExpensesProvider({ children }) {
 
   // Solo se edita receiptUrl (Bonus 4). Devuelve una promesa que se resuelve cuando Firestore confirma.
   function updateExpense(id, changes) {
-    if (db) {
-      return updateDoc(doc(db, EXPENSES_COLLECTION, id), changes).catch((error) => console.error('No se pudo actualizar el gasto en Firestore.', error));
-    }
+    if (db) return updateExpenseDoc(id, changes);
     setExpenses((items) => items.map((expense) => (expense.id === id ? { ...expense, ...changes } : expense)));
     return Promise.resolve();
   }
@@ -86,7 +58,7 @@ export function ExpensesProvider({ children }) {
     receipts.cancelUploads(id);
     if (receiptUrl) receipts.queueDelete(receiptUrl);
     if (db) {
-      deleteDoc(doc(db, EXPENSES_COLLECTION, id)).then(receipts.flush).catch((error) => console.error('No se pudo eliminar el gasto en Firestore.', error));
+      deleteExpenseDoc(id).then(receipts.flush).catch((error) => console.error('No se pudo eliminar el gasto en Firestore.', error));
       return;
     }
     setExpenses((items) => items.filter((expense) => expense.id !== id));
@@ -108,10 +80,6 @@ export function ExpensesProvider({ children }) {
 
   function retryReceipts() {
     receipts.flush();
-  }
-
-  function updateSetting(key, value) {
-    setSettings((current) => ({ ...current, [key]: value }));
   }
 
   return <ExpensesContext.Provider value={{ expenses, settings, isLoaded, pendingReceipts: receipts.pending, addExpense, removeExpense, changeReceipt, removeReceipt, retryReceipts, updateSetting }}>{children}</ExpensesContext.Provider>;

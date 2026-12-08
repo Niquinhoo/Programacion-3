@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatAmount, filterExpenses, validateExpense } from '../src/utils/expense.js';
+import { formatAmount, filterExpenses, totalAmount, validateExpense } from '../src/utils/expense.js';
 import { dateInBuenosAires, validateExpense as validateApiExpense } from '../worker/index.js';
 
 test('display rules and filters use the Sprint 3 model', () => {
@@ -22,4 +22,9 @@ test('client and Worker reject invalid amounts and accept decimal input', () => 
 
 test('Worker expense dates use the civil day in Buenos Aires across UTC midnight', () => {
   assert.equal(dateInBuenosAires(new Date('2026-10-28T02:30:00.000Z')), '2026-10-27');
+});
+
+test('totalAmount suma los montos de la lista', () => {
+  assert.equal(totalAmount([{ amount: 25000 }, { amount: 18000.5 }]), 43000.5);
+  assert.equal(totalAmount([]), 0);
 });

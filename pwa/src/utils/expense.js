@@ -8,6 +8,7 @@ const normalize = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, 
 
 export const formatAmount = (amount) => currency.format(amount).replace(/,00$/, '');
 export const formatDate = (date) => dateFormatter.format(new Date(date)).replace(/ de /g, ' ');
+export const totalAmount = (items) => items.reduce((sum, expense) => sum + expense.amount, 0);
 
 export function filterExpenses(items, { query = '', period = 'Todos', category = '' }, today = new Date()) {
   const search = normalize(query.trim());
