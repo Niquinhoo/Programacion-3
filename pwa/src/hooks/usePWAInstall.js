@@ -1,3 +1,5 @@
+// [CAPA CONTROLADOR DE VISTA (hook) — estado y eventos de la UI; llama a servicios, no dibuja.]
+// Captura beforeinstallprompt y expone canInstall / install() para InstallBanner.
 import { useEffect, useState } from 'react';
 
 export function usePWAInstall() {

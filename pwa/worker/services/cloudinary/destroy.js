@@ -1,3 +1,8 @@
+// ════════════════════════════════════════════════════════════════════════════
+// CAPA SERVICIO — lógica de negocio y acceso a servicios externos. No conoce HTTP
+// (no lee Request ni arma Response): recibe datos, devuelve datos o lanza error.
+// Servicio CLOUDINARY · destroyReceipt(): borrado firmado de una imagen.
+// ════════════════════════════════════════════════════════════════════════════
 // POST /image/destroy firmado. «not found» también cuenta como borrado: la imagen ya no está.
 import { signParams } from './signature.js';
 

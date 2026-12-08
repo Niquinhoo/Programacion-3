@@ -1,3 +1,4 @@
+// [CAPA VISTA (componente) — solo dibuja; la lógica está en hooks/servicios.]
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { filterExpenses, formatAmount } from '../utils/expense.js';

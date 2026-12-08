@@ -1,5 +1,10 @@
+// ════════════════════════════════════════════════════════════════════════════
+// CAPA SERVICIO — lógica de negocio y acceso a servicios externos. No conoce HTTP
+// (no lee Request ni arma Response): recibe datos, devuelve datos o lanza error.
+// Servicio AUTH · serviceAccountToken(): token OAuth del Worker para escribir en Firestore.
+// ════════════════════════════════════════════════════════════════════════════
 // Access token de la cuenta de servicio con la que el Worker escribe en Firestore (colección aiQuota).
-import { encoder, toBase64Url } from '../shared/encoding.js';
+import { encoder, toBase64Url } from '../../utils/encoding.js';
 import { RS256 } from './rs256.js';
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';

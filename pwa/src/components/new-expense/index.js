@@ -1,3 +1,4 @@
+// [BARREL — única puerta de entrada de la carpeta (re-exporta).]
 // Área: alta de un gasto (US 2, 3 y 4).
 //
 //   NewExpenseModal.jsx       ← entrada: solo orquesta los hooks y arma la pantalla

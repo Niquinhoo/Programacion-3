@@ -1,3 +1,4 @@
+// [CAPA VISTA (pantalla) — solo dibuja; la lógica está en hooks/servicios.]
 import { formatAmount, formatDate } from '../../utils/expense.js';
 import CategoryBadge from '../../components/CategoryBadge.jsx';
 

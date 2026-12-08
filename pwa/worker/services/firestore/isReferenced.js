@@ -1,3 +1,8 @@
+// ════════════════════════════════════════════════════════════════════════════
+// CAPA SERVICIO — lógica de negocio y acceso a servicios externos. No conoce HTTP
+// (no lee Request ni arma Response): recibe datos, devuelve datos o lanza error.
+// Servicio FIRESTORE · isReceiptReferenced(): ¿un gasto usa todavía la URL?
+// ════════════════════════════════════════════════════════════════════════════
 // ¿Algún gasto de Firestore usa todavía esta URL? Consulta por REST. La colección es de lectura pública,
 // así que no hace falta credencial; si se define FIREBASE_API_KEY (la API Key web, que es pública) se agrega.
 export async function isReceiptReferenced(url, env, send = fetch) {

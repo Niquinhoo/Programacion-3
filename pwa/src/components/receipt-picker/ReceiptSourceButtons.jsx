@@ -1,3 +1,4 @@
+// [CAPA VISTA (componente) — solo dibuja; la lógica está en hooks/servicios.]
 import Icon from '../Icon.jsx';
 
 // Botones «Escanear» y «Galería». `children` agrega acciones al final (por ejemplo, Cancelar).

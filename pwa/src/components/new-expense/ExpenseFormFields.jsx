@@ -1,3 +1,4 @@
+// [CAPA VISTA (componente) — solo dibuja; la lógica está en hooks/servicios.]
 import { categories } from '../../data/categories.js';
 
 const ReviewFlag = () => <span className="field-flag">Revisar</span>;

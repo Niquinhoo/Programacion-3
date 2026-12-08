@@ -1,3 +1,5 @@
+// [CAPA VISTA (pantalla) — solo dibuja; la lógica está en hooks/servicios.]
+// Pestaña Gastos: buscador y filtros por período/categoría (lógica en utils/expense.js).
 import { useMemo, useState } from 'react';
 import ExpenseCard from '../components/ExpenseCard.jsx';
 import Icon from '../components/Icon.jsx';

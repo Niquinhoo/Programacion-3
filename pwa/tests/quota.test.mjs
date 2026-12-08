@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, createSign } from 'node:crypto';
-import { FIELDS, READ_ROUTE, handleRead } from '../worker/read-receipt/index.js';
-import { verifyIdToken } from '../worker/firebase/verifyIdToken.js';
-import { jpegSize } from '../worker/read-receipt/jpegSize.js';
-import { IMAGE_COPIES, MONTHLY_OVERAGE_NEURONS, neuronsFor } from '../worker/quota/cost.js';
-import { settleQuota, takeQuota } from '../worker/quota/index.js';
+import { READ_ROUTE } from '../worker/routes/router.js';
+import { handleRead } from '../worker/controllers/readReceipt.controller.js';
+import { FIELDS } from '../worker/services/ai/fields.js';
+import { verifyIdToken } from '../worker/services/auth/verifyIdToken.js';
+import { jpegSize } from '../worker/utils/jpegSize.js';
+import { IMAGE_COPIES, MONTHLY_OVERAGE_NEURONS, neuronsFor } from '../worker/services/quota/cost.js';
+import { settleQuota, takeQuota } from '../worker/services/quota/quota.js';
 
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1' };

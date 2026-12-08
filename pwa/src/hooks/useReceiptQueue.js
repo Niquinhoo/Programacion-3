@@ -1,3 +1,4 @@
+// [CAPA CONTROLADOR DE VISTA (hook) — estado y eventos de la UI; llama a servicios, no dibuja.]
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { deleteReceipt, uploadReceipt } from '../services/cloudinary.js';
 import { cancelUploads, enqueueDelete, enqueueUpload, indexedDbStorage, isQueueSupported, memoryStorage, runQueue } from '../services/receiptQueue.js';

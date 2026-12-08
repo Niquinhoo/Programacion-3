@@ -1,3 +1,4 @@
+// [CAPA CONTROLADOR DE VISTA (hook) — estado y eventos de la UI; llama a servicios, no dibuja.]
 import { useState } from 'react';
 import { categories } from '../../data/categories.js';
 import { doubtfulFields } from './scanMessages.js';

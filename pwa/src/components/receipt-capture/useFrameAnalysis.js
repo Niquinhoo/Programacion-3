@@ -1,3 +1,4 @@
+// [CAPA CONTROLADOR DE VISTA (hook) — estado y eventos de la UI; llama a servicios, no dibuja.]
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ANALYSIS_WIDTH, grabGuide, measureCanvas } from '../../services/ticketCanvas.js';
 import { evaluateQuality, QUALITY_MESSAGES } from '../../utils/imageQuality.js';

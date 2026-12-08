@@ -1,3 +1,4 @@
+// [CAPA UTILS (dominio) — funciones puras, sin red ni React; se prueban en Node.]
 // Motor 2: respuesta del modelo de visión del Worker → la misma propuesta que devuelve parseReceipt.
 import { categories } from '../../data/categories.js';
 import { toAmountInput } from './amount.js';

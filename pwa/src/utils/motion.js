@@ -1,3 +1,4 @@
+// [CAPA UTILS (dominio) — funciones puras, sin red ni React; se prueban en Node.]
 export const motion = { sheetOpen: 340, sheetClose: 220, morph: 360, jump: 110, heroStable: 3500 };
 export const easing = {
   in: (t) => t ** 3,

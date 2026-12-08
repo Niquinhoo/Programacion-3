@@ -371,7 +371,7 @@ El detalle tiene **Cambiar comprobante** (o **Agregar comprobante**), con la mis
 
 ### Borrar la imagen de Cloudinary
 
-La consigna deja fuera del alcance el borrado porque requiere una operación firmada desde un servidor. El proyecto ya tiene un servidor: el Worker de Cloudflare que publica la PWA. Se le agregó una sola ruta, `POST /api/receipts/delete` ([`worker/delete-receipt/index.js`](pwa/worker/delete-receipt/index.js)):
+La consigna deja fuera del alcance el borrado porque requiere una operación firmada desde un servidor. El proyecto ya tiene un servidor: el Worker de Cloudflare que publica la PWA. Se le agregó una sola ruta, `POST /api/receipts/delete` ([`worker/controllers/deleteReceipt.controller.js`](pwa/worker/controllers/deleteReceipt.controller.js)):
 
 | Paso | Qué hace |
 | --- | --- |

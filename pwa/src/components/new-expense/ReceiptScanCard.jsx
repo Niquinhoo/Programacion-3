@@ -1,3 +1,4 @@
+// [CAPA VISTA (componente) — solo dibuja; la lógica está en hooks/servicios.]
 import { isCloudinaryConfigured } from '../../services/cloudinary.js';
 import Icon from '../Icon.jsx';
 import StatusBurst from '../StatusBurst.jsx';

@@ -1,3 +1,4 @@
+// [CAPA ESTADO GLOBAL (Context) — fuente única de los gastos para todas las pantallas.]
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import useReceiptQueue from '../hooks/useReceiptQueue.js';

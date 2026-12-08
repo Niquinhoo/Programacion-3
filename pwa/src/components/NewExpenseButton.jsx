@@ -1,3 +1,5 @@
+// [CAPA VISTA (componente) — solo dibuja; la lógica está en hooks/servicios.]
+// Botón flotante «Nuevo gasto» con salto animado al expandirse/contraerse.
 import { useLayoutEffect, useRef } from 'react';
 import useReduceMotion from '../hooks/useReduceMotion.js';
 import { keepTransitionDuration, motion, springFrames, timingFrames } from '../utils/motion.js';

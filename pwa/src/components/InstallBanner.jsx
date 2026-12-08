@@ -1,3 +1,5 @@
+// [CAPA VISTA (componente) — solo dibuja; la lógica está en hooks/servicios.]
+// Aviso para instalar la PWA (botón en Android/desktop, instrucciones en iOS).
 import { usePWAInstall } from '../hooks/usePWAInstall.js';
 
 export default function InstallBanner() {

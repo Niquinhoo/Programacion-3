@@ -1,3 +1,4 @@
+// [CAPA VISTA (componente) — solo dibuja; la lógica está en hooks/servicios.]
 import { useState } from 'react';
 import useVibration from '../hooks/useVibration.js';
 import { parsePattern, VIBRATIONS } from '../services/vibration.js';

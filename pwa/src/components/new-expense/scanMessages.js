@@ -1,3 +1,4 @@
+// [CAPA VISTA (componente) — solo dibuja; la lógica está en hooks/servicios.]
 // Textos que ve la persona al terminar de leer un ticket. Funciones puras: se prueban sin navegador.
 
 // result.status: ok | review | failed. quality: veredicto de checkQuality(). aiFailed: la IA no respondió.

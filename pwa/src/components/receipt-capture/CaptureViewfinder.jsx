@@ -1,3 +1,4 @@
+// [CAPA VISTA (componente) — solo dibuja; la lógica está en hooks/servicios.]
 import Icon from '../Icon.jsx';
 
 // Lo que se dibuja sobre el video: recuadro guía, aviso de calidad, linterna, obturador y salidas.

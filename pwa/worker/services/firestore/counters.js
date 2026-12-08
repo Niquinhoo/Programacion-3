@@ -1,5 +1,10 @@
+// ════════════════════════════════════════════════════════════════════════════
+// CAPA SERVICIO — lógica de negocio y acceso a servicios externos. No conoce HTTP
+// (no lee Request ni arma Response): recibe datos, devuelve datos o lanza error.
+// Servicio FIRESTORE · incrementCounters(): contadores atómicos de la cuota.
+// ════════════════════════════════════════════════════════════════════════════
 // Contadores de la colección `aiQuota` en Firestore, por REST y con la cuenta de servicio del Worker.
-import { serviceAccountToken } from './serviceAccount.js';
+import { serviceAccountToken } from '../auth/serviceAccount.js';
 
 // Suma a varios contadores en un solo commit atómico y devuelve los totales ya actualizados.
 export async function incrementCounters(counters, env, send, now) {

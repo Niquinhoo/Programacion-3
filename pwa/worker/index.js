@@ -1,3 +1,9 @@
+// ════════════════════════════════════════════════════════════════════════════
+// LEGADO STP2 — NO SE DESPLIEGA en STP4 (wrangler.jsonc usa worker/entry.js).
+// Era la API REST de gastos sobre D1. STP4 guarda los gastos en Firestore desde
+// la PWA. Se conserva solo porque tests/expense.test.mjs prueba validateExpense()
+// y dateInBuenosAires() como referencia de la validación del lado servidor.
+// ════════════════════════════════════════════════════════════════════════════
 import { categories } from '../src/data/categories.js';
 
 const json = (data, status = 200) => Response.json(data, { status });

@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import worker from '../worker/router.js';
-import { DELETE_ROUTE, handleDelete, publicIdFromUrl, signParams } from '../worker/delete-receipt/index.js';
+import worker, { DELETE_ROUTE } from '../worker/routes/router.js';
+import { handleDelete } from '../worker/controllers/deleteReceipt.controller.js';
+import { publicIdFromUrl } from '../worker/services/cloudinary/publicId.js';
+import { signParams } from '../worker/services/cloudinary/signature.js';
 
 const CLOUD = 'demo';
 const URL_OK = `https://res.cloudinary.com/${CLOUD}/image/upload/v1700000000/expense-tracker/receipts/abc_123.jpg`;
@@ -67,7 +69,7 @@ test('no borra un comprobante que un gasto todavía usa', async () => {
 test('rechaza URLs ajenas, métodos distintos de POST y la falta de secretos', async () => {
   const { send, calls } = fakeFetch();
   assert.equal((await handleDelete(post({ url: 'https://evil.test/a.jpg' }), env, send)).status, 400);
-  assert.equal((await handleDelete(new Request(`https://app.test${DELETE_ROUTE}`), env, send)).status, 405);
+  assert.equal((await worker.fetch(new Request(`https://app.test${DELETE_ROUTE}`), env)).status, 405);
   assert.equal((await handleDelete(post({ url: URL_OK }), { ...env, CLOUDINARY_API_SECRET: '' }, send)).status, 503);
   assert.equal(calls.length, 0);
 });

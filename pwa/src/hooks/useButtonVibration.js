@@ -1,3 +1,4 @@
+// [CAPA CONTROLADOR DE VISTA (hook) — estado y eventos de la UI; llama a servicios, no dibuja.]
 import { useEffect } from 'react';
 import useVibration from './useVibration.js';
 

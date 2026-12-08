@@ -1,3 +1,4 @@
+// [BARREL — única puerta de entrada de la carpeta (re-exporta).]
 // Área: cámara guiada para fotografiar el ticket (US 3).
 //
 //   ReceiptCapture.jsx      ← entrada: fases checking → intro → camera, y el disparo final (capture)

@@ -1,3 +1,4 @@
+// [CAPA CONTROLADOR DE VISTA (hook) — estado y eventos de la UI; llama a servicios, no dibuja.]
 import { useCallback, useRef, useState } from 'react';
 import { isImageFile, optimizeImage } from '../../services/image.js';
 import { toJpegBlob } from '../../services/ticketCanvas.js';

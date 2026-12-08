@@ -1,3 +1,4 @@
+// [CAPA SERVICIO — habla con el exterior (Firestore, Cloudinary, Worker, navegador). Sin JSX.]
 // Único punto de la app que habla con Cloudinary. Sube con un preset unsigned:
 // la PWA nunca usa la API Key ni el API Secret, que son privados.
 
@@ -90,7 +91,7 @@ export function getReceiptThumbnail(url, width, height) {
   return url.replace('/upload/', `/upload/${crop},q_auto,f_webp/`);
 }
 
-// Borrar en Cloudinary requiere una firma con el API Secret: la hace el Worker (worker/delete-receipt/), no la PWA.
+// Borrar en Cloudinary requiere una firma con el API Secret: la hace el Worker (worker/controllers/deleteReceipt.controller.js), no la PWA.
 // El Worker solo borra comprobantes que ningún gasto de Firestore usa. Lanza un Error con `code`:
 // offline, network, still-referenced (un gasto todavía lo usa: reintentar más tarde), not-configured o http.
 export const DELETE_RECEIPT_ROUTE = '/api/receipts/delete';

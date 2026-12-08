@@ -1,12 +1,17 @@
-// Límites de la lectura con IA.
+// ════════════════════════════════════════════════════════════════════════════
+// CAPA SERVICIO — lógica de negocio y acceso a servicios externos. No conoce HTTP
+// (no lee Request ni arma Response): recibe datos, devuelve datos o lanza error.
+// Servicio CUOTA · takeQuota() / settleQuota(): límites por minuto y tope de gasto.
+// ════════════════════════════════════════════════════════════════════════════
+// Límites de la lectura con IA (cuota).
 //
-//   index.js   ← takeQuota (antes de llamar al modelo) y settleQuota (después, con el consumo real)
+//   quota.js   ← takeQuota (antes de llamar al modelo) y settleQuota (después, con el consumo real)
 //   └── cost.js  constantes de precio y neuronsFor(): costo estimado según el tamaño de la foto
 //
-// Todo el estado vive en Firebase: los contadores están en la colección `aiQuota` (firebase/counters.js)
+// Todo el estado vive en Firebase: los contadores están en la colección `aiQuota` (services/firestore/counters.js)
 // y las reglas de Firestore la niegan a los clientes.
-import { incrementCounters } from '../firebase/counters.js';
-import { encoder, toBase64Url } from '../shared/encoding.js';
+import { incrementCounters } from '../firestore/counters.js';
+import { encoder, toBase64Url } from '../../utils/encoding.js';
 import { FREE_NEURONS_PER_DAY, MONTHLY_OVERAGE_NEURONS, neuronsFromTokens, RATE_LIMIT_PER_MINUTE } from './cost.js';
 
 const MINUTE = 60_000;

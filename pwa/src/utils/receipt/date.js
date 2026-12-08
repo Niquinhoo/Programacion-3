@@ -1,3 +1,4 @@
+// [CAPA UTILS (dominio) — funciones puras, sin red ni React; se prueban en Node.]
 // Primera fecha DD/MM/AA(AA) del texto, normalizada a DD/MM/AAAA.
 import { fixDigits } from './text.js';
 

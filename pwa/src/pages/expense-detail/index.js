@@ -1,3 +1,4 @@
+// [BARREL — única puerta de entrada de la carpeta (re-exporta).]
 // Área: detalle de un gasto, con cambio y borrado de comprobante (US 6 / Bonus).
 //
 //   ExpenseDetailScreen.jsx   ← entrada: busca el gasto, navega y confirma borrados

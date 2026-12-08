@@ -1,3 +1,5 @@
+// [CAPA VISTA (componente) — solo dibuja; la lógica está en hooks/servicios.]
+// Hoja modal (<dialog>) con animación de apertura/cierre; bloquea la navegación mientras se cierra.
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useBlocker } from 'react-router-dom';

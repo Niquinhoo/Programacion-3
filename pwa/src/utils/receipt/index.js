@@ -1,3 +1,4 @@
+// [BARREL — única puerta de entrada de la carpeta (re-exporta).]
 // Área: lectura de tickets argentinos → propuesta de gasto. Es una propuesta: la persona siempre revisa.
 //
 //   readTicket.js           ← entrada: decide el motor (OCR local primero, IA si duda)

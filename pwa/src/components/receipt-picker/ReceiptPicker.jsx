@@ -1,3 +1,4 @@
+// [CAPA VISTA (componente) — solo dibuja; la lógica está en hooks/servicios.]
 import ReceiptCapture from '../receipt-capture/index.js';
 
 // Inputs ocultos de galería y cámara del sistema, y la cámara guiada mientras está abierta.

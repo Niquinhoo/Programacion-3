@@ -40,11 +40,11 @@ Umbrales: `MIN_OCR_CONFIDENCE` y `MIN_AI_CONFIDENCE` en `src/utils/receipt/index
 
 | Límite | Valor | Dónde |
 |---|---|---|
-| Lecturas con IA por usuario | 10 por minuto | `worker/quota/index.js` |
-| Lecturas con IA por IP | 10 por minuto | `worker/quota/index.js` |
-| Excedente de Workers AI | US$0,50 por mes (45.454 neuronas) | `worker/quota/index.js` |
+| Lecturas con IA por usuario | 10 por minuto | `worker/services/quota/quota.js` |
+| Lecturas con IA por IP | 10 por minuto | `worker/services/quota/quota.js` |
+| Excedente de Workers AI | US$0,50 por mes (45.454 neuronas) | `worker/services/quota/quota.js` |
 | Neuronas gratis | 10.000 por día (reinicia 00:00 UTC) | Cloudflare |
-| Foto aceptada | JPEG, hasta 1 MiB y 720 × 2560 px | `worker/read-receipt/readJpeg.js` |
+| Foto aceptada | JPEG, hasta 1 MiB y 720 × 2560 px | `worker/middlewares/readJpeg.js` |
 
 Los límites solo afectan a la IA: la lectura local nunca se bloquea.
 

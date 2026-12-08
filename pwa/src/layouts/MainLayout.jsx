@@ -1,3 +1,5 @@
+// [CAPA VISTA (layout) — marco común de las pantallas.]
+// Marco de la app: encabezado (ExpenseHero), las 3 pestañas siempre montadas y la barra inferior.
 import { useCallback, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom';
 import ExpenseHero from '../components/ExpenseHero.jsx';

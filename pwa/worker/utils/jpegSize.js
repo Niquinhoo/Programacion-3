@@ -1,3 +1,6 @@
+// ════════════════════════════════════════════════════════════════════════════
+// UTILS — función pura, sin estado ni red. La usa middlewares/readJpeg.js.
+// ════════════════════════════════════════════════════════════════════════════
 // Ancho y alto leídos de la cabecera del JPEG, o null si no es un JPEG legible.
 // Se lee sin decodificar la imagen: el Worker solo necesita el tamaño para acotar el costo de la lectura.
 export function jpegSize(bytes) {

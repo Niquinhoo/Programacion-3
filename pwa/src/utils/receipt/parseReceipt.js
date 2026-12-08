@@ -1,3 +1,4 @@
+// [CAPA UTILS (dominio) — funciones puras, sin red ni React; se prueban en Node.]
 // Motor 1: texto del OCR local → propuesta de gasto. Usa un buscador por campo.
 import { toAmountInput } from './amount.js';
 import { guessCategory } from './category.js';

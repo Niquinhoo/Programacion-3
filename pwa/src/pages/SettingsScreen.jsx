@@ -1,3 +1,5 @@
+// [CAPA VISTA (pantalla) — solo dibuja; la lógica está en hooks/servicios.]
+// Pestaña Ajustes: interruptores guardados en el Context y laboratorio de vibraciones.
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { categories } from '../data/categories.js';

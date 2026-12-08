@@ -1,6 +1,11 @@
+// ════════════════════════════════════════════════════════════════════════════
+// CAPA SERVICIO — lógica de negocio y acceso a servicios externos. No conoce HTTP
+// (no lee Request ni arma Response): recibe datos, devuelve datos o lanza error.
+// Servicio AUTH · verifyIdToken(): valida el JWT de Firebase (lo usa middlewares/requireUser.js).
+// ════════════════════════════════════════════════════════════════════════════
 // Comprueba el ID token de la persona (Authentication anónima) con las claves públicas de Google,
 // sin el SDK de Admin (no corre en workerd).
-import { decodeJsonPart, encoder, fromBase64Url } from '../shared/encoding.js';
+import { decodeJsonPart, encoder, fromBase64Url } from '../../utils/encoding.js';
 import { RS256 } from './rs256.js';
 
 const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';

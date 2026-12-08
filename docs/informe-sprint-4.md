@@ -398,7 +398,7 @@ tienda.
 
 **Borrado firmado.**
 
-- [`worker/delete-receipt/index.js`](../pwa/worker/delete-receipt/index.js) atiende
+- [`worker/controllers/deleteReceipt.controller.js`](../pwa/worker/controllers/deleteReceipt.controller.js) atiende
   `POST /api/receipts/delete`.
 - `signParams()` firma con SHA-1 usando `CLOUDINARY_API_SECRET`, que vive como
   secreto del Worker.
@@ -461,9 +461,9 @@ Deja constancia de la verificación en el sitio publicado.
 
 **Controles.**
 
-- [`worker/firebase/verifyIdToken.js`](../pwa/worker/firebase/verifyIdToken.js) → `verifyIdToken()` exige una sesión
+- [`worker/services/auth/verifyIdToken.js`](../pwa/worker/services/auth/verifyIdToken.js) → `verifyIdToken()` exige una sesión
   anónima de Firebase y valida la firma RS256 con `crypto.subtle`.
-- [`worker/quota/index.js`](../pwa/worker/quota/index.js) limita a 10 lecturas por minuto por usuario y por IP (`RATE_LIMIT_PER_MINUTE`).
+- [`worker/services/quota/quota.js`](../pwa/worker/services/quota/quota.js) limita a 10 lecturas por minuto por usuario y por IP (`RATE_LIMIT_PER_MINUTE`).
 - Frena en US$0,50 de excedente por mes, con contadores en la colección `aiQuota`,
   cerrada a los clientes.
 - Las fotos se reducen a 720 px antes de enviarlas.

@@ -1,3 +1,6 @@
+// ════════════════════════════════════════════════════════════════════════════
+// UTILS — conversiones de bytes (Base64 / Base64URL). Funciones puras.
+// ════════════════════════════════════════════════════════════════════════════
 // Conversiones de bytes que usan la verificación de tokens, la cuenta de servicio y la lectura con IA.
 export const encoder = new TextEncoder();
 

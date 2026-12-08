@@ -1,3 +1,4 @@
+// [CAPA VISTA (pantalla) — solo dibuja; la lógica está en hooks/servicios.]
 import { getReceiptThumbnail } from '../../services/cloudinary.js';
 
 // Miniatura del comprobante en el detalle. Prioridad: foto pendiente de subir (cola offline) →

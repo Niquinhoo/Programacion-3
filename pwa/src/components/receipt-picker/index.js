@@ -1,3 +1,4 @@
+// [BARREL — única puerta de entrada de la carpeta (re-exporta).]
 // Área: de dónde sale la foto del comprobante. La comparten el alta (new-expense) y el detalle (expense-detail).
 //
 //   useReceiptPicker.js       ← estado: ¿cámara abierta?, refs de los inputs y qué hacer con la foto

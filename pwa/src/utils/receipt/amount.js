@@ -1,3 +1,4 @@
+// [CAPA UTILS (dominio) — funciones puras, sin red ni React; se prueban en Node.]
 // Montos argentinos: punto de miles y coma decimal, aunque el OCR los mezcle.
 import { fixDigits } from './text.js';
 

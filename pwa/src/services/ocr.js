@@ -1,3 +1,4 @@
+// [CAPA SERVICIO — habla con el exterior (Firestore, Cloudinary, Worker, navegador). Sin JSX.]
 // Único punto de la app que usa Tesseract.js.
 // La librería y el modelo de español se cargan recién cuando alguien escanea un ticket:
 // la primera vez se descargan (varios MB) y Tesseract los guarda en IndexedDB para las siguientes.

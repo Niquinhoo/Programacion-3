@@ -1,3 +1,5 @@
+// [CAPA VISTA (pantalla) — solo dibuja; la lógica está en hooks/servicios.]
+// Detalle de un gasto: resumen, comprobante (ver, cambiar, quitar) y borrar.
 import { useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import ExpenseSheet from '../../components/ExpenseSheet.jsx';

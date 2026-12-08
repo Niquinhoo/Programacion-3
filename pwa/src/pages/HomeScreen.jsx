@@ -1,3 +1,5 @@
+// [CAPA VISTA (pantalla) — solo dibuja; la lógica está en hooks/servicios.]
+// Pestaña Inicio: últimos gastos; el scroll colapsa/expande el encabezado.
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import ExpenseCard from '../components/ExpenseCard.jsx';

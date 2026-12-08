@@ -1,3 +1,4 @@
+// [CAPA UTILS (dominio) — funciones puras, sin red ni React; se prueban en Node.]
 // Funciones puras para decidir si una foto de ticket sirve para el OCR.
 // Trabajan sobre píxeles en escala de grises, así se pueden probar en Node sin canvas.
 

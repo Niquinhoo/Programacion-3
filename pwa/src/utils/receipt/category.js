@@ -1,3 +1,4 @@
+// [CAPA UTILS (dominio) — funciones puras, sin red ni React; se prueban en Node.]
 // Adivina la categoría por palabras clave del ticket. Sin coincidencias, «Otros».
 import { normalize } from './text.js';
 

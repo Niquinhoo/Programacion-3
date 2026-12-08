@@ -1,3 +1,5 @@
+// [CAPA UTILS (dominio) — funciones puras, sin red ni React; se prueban en Node.]
+// Formato de montos/fechas, filtros de la lista y validación del alta (validateExpense).
 import { categories } from '../data/categories.js';
 
 const currency = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 2 });

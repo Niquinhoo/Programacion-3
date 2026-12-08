@@ -1,3 +1,4 @@
+// [CAPA UTILS (dominio) — funciones puras, sin red ni React; se prueban en Node.]
 // Busca el total del ticket. Devuelve { amount, guessed } o null.
 import { amountsInLine } from './amount.js';
 import { normalize } from './text.js';

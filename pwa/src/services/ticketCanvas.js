@@ -1,3 +1,4 @@
+// [CAPA SERVICIO — habla con el exterior (Firestore, Cloudinary, Worker, navegador). Sin JSX.]
 // Operaciones de <canvas> sobre la foto del ticket. Las comparten la cámara guiada (ReceiptCapture),
 // la lectura (useReceiptScanner) y el cambio de comprobante (useReceiptPhoto). Las cuentas puras
 // (tamaños, métricas de calidad) están en image.js e imageQuality.js, que se prueban sin navegador.

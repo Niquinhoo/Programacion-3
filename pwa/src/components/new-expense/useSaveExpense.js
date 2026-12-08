@@ -1,3 +1,4 @@
+// [CAPA CONTROLADOR DE VISTA (hook) — estado y eventos de la UI; llama a servicios, no dibuja.]
 import { useEffect, useRef, useState } from 'react';
 import { useExpenses } from '../../context/ExpensesContext.jsx';
 import { isCloudinaryConfigured, uploadReceipt } from '../../services/cloudinary.js';

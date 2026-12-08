@@ -1,3 +1,4 @@
+// [CAPA VISTA (componente) — solo dibuja; la lógica está en hooks/servicios.]
 import Icon from '../Icon.jsx';
 
 // Estados de useCamera en los que la cámara guiada no se puede usar, con su explicación y salida.

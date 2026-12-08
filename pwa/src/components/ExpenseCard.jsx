@@ -1,3 +1,5 @@
+// [CAPA VISTA (componente) — solo dibuja; la lógica está en hooks/servicios.]
+// Fila de un gasto en las listas; lleva al detalle.
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useExpenses } from '../context/ExpensesContext.jsx';

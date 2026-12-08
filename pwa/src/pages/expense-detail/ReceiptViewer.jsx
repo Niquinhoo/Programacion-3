@@ -1,3 +1,4 @@
+// [CAPA VISTA (pantalla) — solo dibuja; la lógica está en hooks/servicios.]
 import useVibration from '../../hooks/useVibration.js';
 import Icon from '../../components/Icon.jsx';
 

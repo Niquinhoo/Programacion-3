@@ -1,3 +1,4 @@
+// [CAPA VISTA (pantalla) — solo dibuja; la lógica está en hooks/servicios.]
 import Icon from '../../components/Icon.jsx';
 import { ReceiptSourceButtons } from '../../components/receipt-picker/index.js';
 

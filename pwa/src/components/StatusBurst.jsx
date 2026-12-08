@@ -1,3 +1,4 @@
+// [CAPA VISTA (componente) — solo dibuja; la lógica está en hooks/servicios.]
 // Ícono animado para los estados del escáner y del guardado.
 // kind: success | error | review | loading. Las animaciones viven en receipt-scanner.css
 // y se anulan con prefers-reduced-motion.

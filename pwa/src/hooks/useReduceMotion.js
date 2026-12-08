@@ -1,3 +1,5 @@
+// [CAPA CONTROLADOR DE VISTA (hook) — estado y eventos de la UI; llama a servicios, no dibuja.]
+// true si el sistema pide reducir animaciones (prefers-reduced-motion).
 import { useEffect, useState } from 'react';
 
 export default function useReduceMotion() {

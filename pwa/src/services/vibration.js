@@ -1,3 +1,4 @@
+// [CAPA SERVICIO — habla con el exterior (Firestore, Cloudinary, Worker, navegador). Sin JSX.]
 // Único punto de la app que toca la Vibration API.
 // Los patrones son milisegundos alternados: vibrar, pausa, vibrar…
 // La API no permite elegir la intensidad: las variaciones salen de la duración y el ritmo.

@@ -1,3 +1,4 @@
+// [CAPA SERVICIO — habla con el exterior (Firestore, Cloudinary, Worker, navegador). Sin JSX.]
 // Capa 1 de persistencia: localStorage con JSON. Nunca lanza: si el navegador lo bloquea o el dato está
 // corrupto, se avisa en consola y se sigue con el valor por defecto.
 export function readJson(key, fallback) {

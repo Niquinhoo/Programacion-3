@@ -1,3 +1,4 @@
+// [CAPA UTILS (dominio) — funciones puras, sin red ni React; se prueban en Node.]
 // Busca el nombre del comercio en las primeras líneas del ticket.
 import { normalize, titleCase } from './text.js';
 

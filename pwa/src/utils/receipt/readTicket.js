@@ -1,3 +1,4 @@
+// [CAPA UTILS (dominio) — funciones puras, sin red ni React; se prueban en Node.]
 // Elige el motor. Primero el OCR local, gratis. La IA solo se consulta si la lectura local no es confiable
 // (confianza menor a MIN_OCR_CONFIDENCE, sin total, total adivinado o sin comercio) o si el OCR falla.
 // `ocr` devuelve { text, confidence }; `ai` devuelve una propuesta (fromAiReceipt) o null.

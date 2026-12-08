@@ -1,3 +1,8 @@
+// ════════════════════════════════════════════════════════════════════════════
+// CAPA SERVICIO — lógica de negocio y acceso a servicios externos. No conoce HTTP
+// (no lee Request ni arma Response): recibe datos, devuelve datos o lanza error.
+// Servicio CUOTA · precios y neuronsFor(): costo estimado de una lectura.
+// ════════════════════════════════════════════════════════════════════════════
 // Precio de Workers AI (clairic-flash) y costo estimado de una lectura antes de llamar al modelo.
 
 export const RATE_LIMIT_PER_MINUTE = 10;
@@ -7,7 +12,7 @@ export const NEURONS_PER_TOKEN = 9091 / 1_000_000; // clairic-flash: 9.091 neuro
 export const MONTHLY_OVERAGE_NEURONS = Math.floor((0.5 / 0.011) * 1000);
 // Margen para el esquema de campos, que también se cobra como tokens de entrada.
 const SCHEMA_TOKENS = 500;
-// El modelo cobra la imagen una vez por cada campo de primer nivel del pedido (FIELDS en read-receipt/fields.js). Nunca más de 2.
+// El modelo cobra la imagen una vez por cada campo de primer nivel del pedido (FIELDS en services/ai/fields.js). Nunca más de 2.
 // La diferencia con el consumo informado se corrige después con settleQuota().
 export const IMAGE_COPIES = 2;
 export const neuronsFromTokens = (tokens) => Math.ceil(tokens * NEURONS_PER_TOKEN);

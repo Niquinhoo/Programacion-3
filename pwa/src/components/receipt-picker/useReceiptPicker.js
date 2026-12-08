@@ -1,3 +1,4 @@
+// [CAPA CONTROLADOR DE VISTA (hook) — estado y eventos de la UI; llama a servicios, no dibuja.]
 import { useRef, useState } from 'react';
 
 // Las tres fuentes de una foto de comprobante: cámara guiada, cámara del sistema y galería.

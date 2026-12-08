@@ -1,3 +1,4 @@
+// [CAPA SERVICIO — habla con el exterior (Firestore, Cloudinary, Worker, navegador). Sin JSX.]
 // Cola de comprobantes pendientes (Bonus 4). Guarda en IndexedDB dos tipos de tareas:
 //   upload: { type: 'upload', expenseId, blob }  → subir a Cloudinary y completar receiptUrl con updateDoc()
 //   delete: { type: 'delete', url }              → borrar de Cloudinary un comprobante que ya no usa ningún gasto

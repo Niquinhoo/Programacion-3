@@ -1,3 +1,4 @@
+// [CAPA CONTROLADOR DE VISTA (hook) — estado y eventos de la UI; llama a servicios, no dibuja.]
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { readReceiptWithAi } from '../../services/aiReceipt.js';
 import { getIdToken } from '../../services/firebase.js';

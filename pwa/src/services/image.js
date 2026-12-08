@@ -1,3 +1,4 @@
+// [CAPA SERVICIO — habla con el exterior (Firestore, Cloudinary, Worker, navegador). Sin JSX.]
 // Optimización de la foto antes de subirla: ancho máximo, WebP liviano y sin agrandar.
 // Usa <canvas> y toBlob() del navegador, sin librerías.
 

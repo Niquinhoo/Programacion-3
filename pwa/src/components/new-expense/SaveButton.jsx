@@ -1,3 +1,4 @@
+// [CAPA VISTA (componente) — solo dibuja; la lógica está en hooks/servicios.]
 // Botón Guardar del alta. Mientras sube el comprobante muestra un spinner y queda deshabilitado.
 export default function SaveButton({ uploading, disabled }) {
   return <button className="button action-button" type="submit" data-vibration="none" disabled={disabled} aria-busy={uploading}>

@@ -1,3 +1,4 @@
+// [CAPA CONTROLADOR DE VISTA (hook) — estado y eventos de la UI; llama a servicios, no dibuja.]
 import { useCallback } from 'react';
 import { useExpenses } from '../context/ExpensesContext.jsx';
 import { isVibrationSupported, vibrate, VIBRATION_PATTERNS } from '../services/vibration.js';
