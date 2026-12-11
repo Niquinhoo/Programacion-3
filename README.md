@@ -2,6 +2,14 @@
 
 Repositorio de ExpenseTracker. En esta rama (`STP4`) hay una sola app: la PWA en `pwa/`. La app Expo / React Native de los sprints anteriores sigue en las ramas `STP1` y `STP3`.
 
+## Links
+
+| | |
+| --- | --- |
+| PWA publicada (STP4) | [expense-tracker-pwa-stp4.nicotrib699.workers.dev](https://expense-tracker-pwa-stp4.nicotrib699.workers.dev) |
+| Presentación | [programacion3-presentacion.vercel.app](https://programacion3-presentacion.vercel.app) ([código](https://github.com/Niquinhoo/Programacion3-Presentacion)) |
+| Repositorio (rama STP4) | [github.com/Niquinhoo/Programacion-3/tree/STP4](https://github.com/Niquinhoo/Programacion-3/tree/STP4) |
+
 | Sprint | Rama | Proyecto | Ejecución |
 | --- | --- | --- | --- |
 | STP1 | `STP1` | Expo / React Native en la raíz, con datos de ejemplo | `npm install` y `npm start`, abrir con Expo Go compatible con SDK 57 |
